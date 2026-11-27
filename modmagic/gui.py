@@ -139,6 +139,12 @@ class App(tk.Tk):
         self.trace_pool_limit=tk.IntVar(value=0)
         self.trace_sections=tk.BooleanVar(value=True)
         self.stella=tk.StringVar(value=r'C:\Program Files\Stella\Stella.exe')
+        if self.tk.call('tk', 'windowingsystem') == 'win32':
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('RetroComputerist.ModMagic')
+            self.iconbitmap(default=str(ROOT / 'modmagic/assets/mod-magic.ico'))
+        else:
+            self.iconphoto(True, tk.PhotoImage(file=ROOT / 'modmagic/assets/cartridge.png'))
         set_style(self)
         self.build_ui(); self.after(70,self.poll); self.after(50,self.animate)
         for var in (self.gain,self.scope_gain,self.scope_window_ms,self.brightness,self.visual_fps,self.rom_spectrum,self.channel_scopes,self.master_scope,self.display_mode): var.trace_add('write',lambda *args:self.invalidate())

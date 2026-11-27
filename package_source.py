@@ -15,6 +15,8 @@ EXAMPLES = {"examples/Mod-Magic-Demo.mod", "examples/Carol of the Bells.mod"}
 RELEASE_FILES = {
     "modmagic/encore_arm/preflight.py", "tests/test_encore_standalone_timing.py",
     "native/zimtohrli/highway-release-source.zip", "native/zimtohrli/zimtohrli-release-source.zip",
+    "modmagic/assets/cartridge.png", "modmagic/assets/mod-magic.ico",
+    "packaging/windows/soxr-1.1.0.tar.gz", "packaging/windows/build_installer.py", "packaging/windows/setup.nsi",
     "packaging/windows/Launcher.cs", "packaging/windows/build.cmd",
     "packaging/windows/check_runtime.py", "packaging/windows/requirements.lock",
 }
@@ -37,16 +39,11 @@ def members():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--windows", action="store_true", help="compile and include the Windows launcher")
     args = parser.parse_args()
     paths = members()
-    if args.windows:
-        subprocess.run(["cmd", "/d", "/c", r"packaging\windows\build.cmd"], cwd=ROOT, check=True)
     with ZipFile(args.output, "x", ZIP_DEFLATED, compresslevel=6) as output:
         for name in paths:
             output.write(ROOT / name, "MOD-Magic-1.0/" + name)
-        if args.windows:
-            output.write(ROOT / "MOD Magic.exe", "MOD-Magic-1.0/MOD Magic.exe")
     print(f"Packaged {len(paths)} files in {args.output}")
 
 

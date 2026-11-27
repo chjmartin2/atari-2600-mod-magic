@@ -775,7 +775,7 @@ class VisualizationStudio(tk.Toplevel):
         canvas = self.canvas
         if recipe.show_title:
             canvas.create_rectangle(x+10*scale, y+7*scale, x+150*scale, y+35*scale,
-                                    outline='#687b8d', dash=(3, 4))
+                                    outline='#a5907a', dash=(3, 4))
         full=recipe.mode=='playfield'
         slots=zip(playfield_slots(recipe),recipe.zones) if full else zone_slots(recipe)
         for index, ((label, left, top, width, height), zone) in enumerate(slots):
@@ -785,7 +785,7 @@ class VisualizationStudio(tk.Toplevel):
             origin=0 if full else 73 if playfield else 76
             x0, y0 = x+(left if playfield else 32+left)*scale, y+(origin+top*4)*scale
             x1, y1 = x0+width*scale, y0+height*4*scale
-            color = '#7edcca' if zone.enabled else '#687b8d'
+            color = '#efbb68' if zone.enabled else '#a5907a'
             key = f'zone-{index}'
             selected = index == self.selected_zone
             canvas.create_rectangle(x0, y0, x1, y1, outline=color, dash=() if selected else (4, 3),

@@ -9,7 +9,7 @@ MOD Magic converts four-channel Amiga MOD arrangements into playable NTSC Atari 
 
 ## Run on Windows
 
-Extract the Windows x64 ZIP to a writable folder and double-click **MOD Magic.exe**. First launch downloads a private Python 3.14.7 runtime, the pinned Windows packages and Zig 0.14.1. The CDFJ+ cartridge driver is included. Keep the extracted folder together. Later launches use the installed files offline. Run `"MOD Magic.exe" --check` from Command Prompt to verify the installation. Windows setup uses .NET Framework 4.x. The included Stella timing core runs independently of desktop Stella. Source audition uses an external FFmpeg build with libopenmpt, and interactive SDL preview needs SDL2.
+Run **MOD Magic Setup.exe**, then open **MOD Magic** from the Start menu. Setup installs for the current Windows user and works offline. It includes the private 64-bit Python runtime, Tk, the encoder libraries, Zig, the CDFJ+ driver and the Stella timing core. Source audition uses an external FFmpeg build with libopenmpt, and interactive SDL preview needs SDL2.
 
 ### Running the source edition
 
@@ -42,4 +42,4 @@ Run the Studio regression tests from the repository root with `python -m unittes
 
 MOD Magic's original code is free software under the GNU General Public License, version 3 or later, with no warranty. See [LICENSE](LICENSE) and the [third-party notices and corresponding sources](THIRD_PARTY.md).
 
-Both release ZIPs include the verified 48-pin CDFJ+ driver. To restore it from the original template files, run `python setup_cartridge.py --parts-directory PATH`.
+The Windows installer and source archive include the verified 48-pin CDFJ+ driver. To restore it from the original template files, run `python setup_cartridge.py --parts-directory PATH`.

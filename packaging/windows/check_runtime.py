@@ -3,7 +3,10 @@ from pathlib import Path
 import sys
 import tkinter
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+root_dir = Path(__file__).resolve().parent
+if not (root_dir / "modmagic").is_dir():
+    root_dir = root_dir.parents[1]
+sys.path.insert(0, str(root_dir))
 from PIL import Image
 import numpy
 import soxr
@@ -18,3 +21,4 @@ assert find_zig().is_file()
 with _instance() as (core, _):
     assert core.retro_api_version() == 1
 print("Verified Tk, NumPy, Pillow, soxr, the Encore compiler and the Stella timing core.")
+

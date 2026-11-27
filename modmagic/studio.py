@@ -15,14 +15,14 @@ from .pareto_view import RADAR_DIRECTIONS, radar_outline, scope_fields, _scope_t
 from .themes import THEMES
 
 
-BG = '#111820'
-PANEL = '#1a2530'
-SCREEN = '#101b25'
-EDGE = '#35434d'
-INK = '#f5f0df'
-MUTED = '#acbac0'
-ORANGE = '#ffab57'
-TEAL = '#67d6c0'
+BG = '#191613'
+PANEL = '#2b2520'
+SCREEN = '#151311'
+EDGE = '#615248'
+INK = '#fff3d8'
+MUTED = '#d0beaa'
+ORANGE = '#ff9d47'
+TEAL = '#e5b85c'
 CHANNELS = (TEAL, '#edac64', '#9bbbe9', '#dc9ab7')
 MONO = ('Consolas', 10)
 TARGETS = {
@@ -37,10 +37,12 @@ def set_style(app):
     style.theme_use('clam')
     style.configure('.', background=BG, foreground=INK, font=('Segoe UI', 10),
                     bordercolor=EDGE, lightcolor=BG, darkcolor=BG, focuscolor=ORANGE)
+    style.configure('TLabelframe', background=BG, bordercolor=EDGE)
+    style.configure('TLabelframe.Label', foreground=TEAL, font=('Consolas', 10, 'bold'))
     style.configure('TFrame', background=BG)
     style.configure('TLabel', background=BG)
-    style.configure('TButton', background='#263441', foreground=INK, padding=(12, 6), borderwidth=1)
-    style.map('TButton', background=[('active', '#344654'), ('pressed', '#465663')],
+    style.configure('TButton', background='#433a32', foreground=INK, padding=(12, 6), borderwidth=1)
+    style.map('TButton', background=[('active', '#554638'), ('pressed', '#68503b')],
               foreground=[('disabled', '#87939b')])
     style.configure('Accent.TButton', background=ORANGE, foreground='#191b1d',
                     font=('Segoe UI Semibold', 11), padding=(13, 9), borderwidth=0)
@@ -48,8 +50,8 @@ def set_style(app):
               foreground=[('disabled', '#d3c4b5'), ('!disabled', '#191b1d')])
     style.configure('Studio.TNotebook', background=BG, borderwidth=0, bordercolor=BG, tabmargins=0)
     style.configure('Studio.TNotebook.Tab', background=BG, foreground=MUTED, padding=(17, 8),
-                    font=('Segoe UI Semibold', 10), borderwidth=0, lightcolor=BG, darkcolor=BG, bordercolor=BG)
-    style.map('Studio.TNotebook.Tab', background=[('selected', PANEL), ('active', '#263441')],
+                    font=('Consolas', 10, 'bold'), borderwidth=0, lightcolor=BG, darkcolor=BG, bordercolor=BG)
+    style.map('Studio.TNotebook.Tab', background=[('selected', PANEL), ('active', '#433a32')],
               foreground=[('selected', ORANGE), ('active', INK)])
     style.configure('TRadiobutton', background=PANEL, foreground=INK)
     style.map('TRadiobutton', background=[('active', PANEL)])
@@ -57,10 +59,10 @@ def set_style(app):
     style.map('TCheckbutton', background=[('active', BG)])
     style.configure('Panel.TCheckbutton', background=PANEL)
     style.map('Panel.TCheckbutton', background=[('active', PANEL)])
-    style.configure('TMenubutton', background='#263441', foreground=INK, arrowcolor=INK, padding=(12, 6))
+    style.configure('TMenubutton', background='#433a32', foreground=INK, arrowcolor=INK, padding=(12, 6))
     for cls in ('TEntry', 'TCombobox', 'TSpinbox'):
         style.configure(cls, fieldbackground=SCREEN, foreground=INK, arrowcolor=INK,
-                        selectbackground='#426057', selectforeground=INK, padding=5)
+                        selectbackground='#78552c', selectforeground=INK, padding=5)
         style.map(cls, fieldbackground=[('readonly', SCREEN), ('disabled', PANEL)],
                   foreground=[('disabled', '#84929b')])
     style.configure('TScale', troughcolor=SCREEN, background=TEAL)
@@ -68,11 +70,11 @@ def set_style(app):
                     borderwidth=0, lightcolor=TEAL, darkcolor=TEAL)
     style.configure('Treeview', background=SCREEN, fieldbackground=SCREEN, foreground=INK,
                     rowheight=28, borderwidth=0)
-    style.map('Treeview', background=[('selected', '#33564f')], foreground=[('selected', '#ffffff')])
-    style.configure('Treeview.Heading', background='#263442', foreground=MUTED, relief='flat')
+    style.map('Treeview', background=[('selected', '#75432c')], foreground=[('selected', '#ffffff')])
+    style.configure('Treeview.Heading', background='#42382e', foreground=MUTED, relief='flat')
     app.option_add('*TCombobox*Listbox.background', SCREEN)
     app.option_add('*TCombobox*Listbox.foreground', INK)
-    app.option_add('*TCombobox*Listbox.selectBackground', '#426057')
+    app.option_add('*TCombobox*Listbox.selectBackground', '#78552c')
 
 
 def label(parent, text='', *, var=None, size=10, color=INK, bold=False, bg=None, mono=False, **kwargs):
@@ -88,7 +90,10 @@ def panel(parent, **kwargs):
 
 
 def card_heading(parent, text):
-    label(parent, text, size=14, bold=True).pack(anchor='w', padx=17, pady=(12, 6))
+    rail = tk.Frame(parent, bg='#38312a')
+    rail.pack(fill='x')
+    tk.Frame(rail, bg=ORANGE, width=4).pack(side='left', fill='y')
+    label(rail, text.upper(), size=11, mono=True, bold=True).pack(side='left', padx=12, pady=7)
 
 
 def caption(parent, text):
@@ -218,15 +223,25 @@ class Studio:
         a = self.app
         bar = tk.Frame(a, bg=BG)
         bar.pack(fill='x', padx=22, pady=(8, 5))
-        logo_path = Path(__file__).with_name('assets') / 'studio-logo.png'
-        try:
-            self.logo = tk.PhotoImage(master=a, file=logo_path, format='png')
-        except tk.TclError:
-            label(bar, 'ATARI 2600  /  MOD MAGIC', size=20, bold=True).pack(side='left')
-        else:
-            tk.Label(bar, image=self.logo, bg=BG, borderwidth=0).pack(side='left')
+        self.logo = tk.PhotoImage(master=a, file=Path(__file__).with_name('assets') / 'cartridge.png')
+        badge = tk.Frame(bar, bg=BG)
+        badge.pack(side='left')
+        tk.Label(badge, image=self.logo, bg=BG).pack(side='left')
+        legend = tk.Frame(badge, bg=BG)
+        legend.pack(side='left', padx=(6, 12))
+        label(legend, 'MOD MAGIC', size=21, bold=True).pack(anchor='w')
+        label(legend, 'ATARI 2600  /  MOD COMPILER', size=9, mono=True, color=TEAL).pack(anchor='w')
+        fascia = tk.Canvas(a, height=12, highlightthickness=0, bg='#754127')
+        fascia.pack(before=bar, fill='x')
+        def draw_fascia(event):
+            fascia.delete('all')
+            for y, shade in ((1, '#bc8657'), (4, '#965b35'), (8, '#603721'), (11, '#39271d')):
+                fascia.create_line(0, y, event.width, y, fill=shade)
+            for x in range(22, event.width, 84):
+                fascia.create_line(x, 5, x+24, 5, x+38, 7, x+69, 7, fill='#915831')
+        fascia.bind('<Configure>', draw_fascia)
         project = ttk.Menubutton(bar, text='Project')
-        menu = tk.Menu(project, tearoff=False, bg=PANEL, fg=INK, activebackground='#33454c',
+        menu = tk.Menu(project, tearoff=False, bg=PANEL, fg=INK, activebackground='#5b4635',
                        activeforeground=INK)
         menu.add_command(label='Open MOD…', accelerator='Ctrl+O', command=a.open_mod)
         menu.add_command(label='Load project…', command=a.load_project)
@@ -241,6 +256,15 @@ class Studio:
         project.configure(menu=menu)
         project.pack(side='right', padx=(8, 0))
         ttk.Button(bar, text='Open MOD', command=a.open_mod).pack(side='right')
+        vents = tk.Canvas(bar, bg=BG, height=34, width=1, highlightthickness=0)
+        vents.pack(side='left', fill='x', expand=True, padx=20)
+        def draw_vents(event):
+            vents.delete('all')
+            for y in range(3, 33, 6):
+                vents.create_line(0, y, event.width, y, fill='#4a4138', width=1)
+                vents.create_line(0, y+2, event.width, y+2, fill='#0c0b0a', width=2)
+        vents.bind('<Configure>', draw_vents)
+
 
     def _licenses(self):
         root = Path(__file__).resolve().parents[1]
@@ -546,7 +570,7 @@ class Studio:
         self.build_details.bind('<Configure>',lambda event:self.build_details.configure(wraplength=max(180,event.width-6)))
         sb = ttk.Scrollbar(wrap)
         sb.pack(side='right', fill='y')
-        a.report = tk.Text(wrap, bg=SCREEN, fg=INK, insertbackground=INK, selectbackground='#3c5558',
+        a.report = tk.Text(wrap, bg=SCREEN, fg=INK, insertbackground=INK, selectbackground='#685640',
                            wrap='word', relief='flat', padx=14, pady=10, font=MONO, yscrollcommand=sb.set)
         a.report.pack(fill='both', expand=True)
         sb.configure(command=a.report.yview)
@@ -761,9 +785,9 @@ class Studio:
             points = radar_outline(cx, cy, radius, radii)
             c.create_line(*points, fill=color, width=width)
         for scale in (.33, .66, 1):
-            outline([scale]*5, '#364550')
+            outline([scale]*5, '#534637')
         for i, (dx, dy) in enumerate(RADAR_DIRECTIONS):
-            c.create_line(cx, cy, cx+dx*radius, cy+dy*radius, fill='#2c434b')
+            c.create_line(cx, cy, cx+dx*radius, cy+dy*radius, fill='#4c3d31')
             c.create_text(cx+dx*(radius+19), cy+dy*(radius+10), text=fields[i][0], fill=MUTED, font=('Consolas', 8))
         incumbent = None
         if scope is not None and scope.points:
@@ -772,7 +796,7 @@ class Studio:
             def draw_point(point, color, thickness):
                 outline(scope.residual_radii(point["values"]), color, thickness)
             for ident in reversed(last):
-                draw_point(scope.points[ident], '#405b62', 1)
+                draw_point(scope.points[ident], '#78634d', 1)
             if incumbent:
                 draw_point(incumbent, ORANGE, 2)
         c.create_oval(cx-2, cy-2, cx+2, cy+2, fill=TEAL, outline='')
@@ -805,7 +829,7 @@ class Studio:
         if scope:
             c.create_line(x, 97, x+16, 97, fill=ORANGE, width=2)
             c.create_text(x+22, 97, anchor='w', text='Selected', fill=MUTED, font=('Segoe UI', 8))
-            c.create_line(x+84, 97, x+100, 97, fill='#638089')
+            c.create_line(x+84, 97, x+100, 97, fill='#a28b71')
             c.create_text(x+106, 97, anchor='w', text='Trials', fill=MUTED, font=('Segoe UI', 8))
 
     def timeline(self):
@@ -817,7 +841,7 @@ class Studio:
         total = a.timeline.duration if a.timeline else 0
         for i in range(5):
             x = left + (right-left)*i/4
-            c.create_line(x, top, x, bottom, fill='#293944', dash=(2, 4))
+            c.create_line(x, top, x, bottom, fill='#41382f', dash=(2, 4))
             if total:
                 t = int(total*i/4)
                 c.create_text(x, 9, text=f'{t//60}:{t%60:02}', fill=MUTED, anchor='e' if i == 4 else 'w',
@@ -826,7 +850,7 @@ class Studio:
             center = top+(bottom-top)*(ch+.5)/4
             c.create_rectangle(9, center-4, 12, center+4, fill=color, outline='')
             c.create_text(17, center, text=f'{ch+1:02}', anchor='w', fill=color, font=('Consolas', 9))
-            c.create_line(left, center, right, center, fill='#2a3a44')
+            c.create_line(left, center, right, center, fill='#43392f')
         if not a.timeline or not a.timeline.ticks:
             c.create_rectangle(left+9, (top+bottom)/2-17, right-9, (top+bottom)/2+17, fill=SCREEN, outline='')
             c.create_text((left+right)/2, (top+bottom)/2, text='Open a MOD to see its four channels', fill=MUTED,
