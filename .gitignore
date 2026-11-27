@@ -67,3 +67,4 @@ __pycache__/
 !/THIRD_PARTY.md
 !/setup_cartridge.py
 !/package_source.py
+!/packaging/

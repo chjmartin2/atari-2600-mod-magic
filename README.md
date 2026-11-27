@@ -9,6 +9,10 @@ MOD Magic converts four-channel Amiga MOD arrangements into playable NTSC Atari 
 
 ## Run on Windows
 
+Extract the Windows x64 ZIP to a writable folder and double-click **MOD Magic.exe**. First launch downloads a private Python 3.14.7 runtime, the pinned Windows packages, Zig 0.14.1 and the verified CDFJ+ cartridge support. Keep the extracted folder together. Later launches use the installed files offline. Run `"MOD Magic.exe" --check` from Command Prompt to verify the installation. Windows setup uses .NET Framework 4.x. The included Stella timing core runs independently of desktop Stella. Source audition uses an external FFmpeg build with libopenmpt, and interactive SDL preview needs SDL2.
+
+### Running the source edition
+
 Install 64-bit Python with Tk, FFmpeg with libopenmpt support for the source audition, and the Python dependencies. For Encore builds, install Zig 0.14.1 or set `ENCORE_ZIG` to that compiler. Desktop Stella provides the SDL2 runtime for the interactive cartridge player. The instrumented Stella core and its corresponding source ship in `native/stella_overlap`.
 
 ```powershell
