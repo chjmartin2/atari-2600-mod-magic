@@ -9,7 +9,7 @@ MOD Magic converts four-channel Amiga MOD arrangements into playable NTSC Atari 
 
 ## Run on Windows
 
-Run **MOD Magic Setup.exe**, then open **MOD Magic** from the Start menu. Setup installs for the current Windows user and works offline. It includes the private 64-bit Python runtime, Tk, the encoder libraries, Zig, the CDFJ+ driver and the Stella timing core. Source audition uses an external FFmpeg build with libopenmpt, and interactive SDL preview needs SDL2.
+Run **MOD Magic Setup.exe**, then open **MOD Magic** from the Start menu. Setup installs for all users under `C:\Program Files\RetroComputerist\MOD Magic` by default and works offline. Windows requests administrator approval for setup. Launch Studio normally from Start. Each account keeps its own working exports under `%LOCALAPPDATA%\ModMagic\exports`. It includes the private 64-bit Python runtime, Tk, the encoder libraries, Zig, the CDFJ+ driver and the Stella timing core. Source audition uses an external FFmpeg build with libopenmpt, and interactive SDL preview needs SDL2.
 
 ### Running the source edition
 

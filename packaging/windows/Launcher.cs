@@ -17,6 +17,8 @@ internal static class Launcher
                 check ? "-E -s -B check_runtime.py" : "-E -s -B -m modmagic.gui");
             info.WorkingDirectory = Path.Combine(root, "app");
             info.UseShellExecute = false;
+            info.EnvironmentVariables["MODMAGIC_DATA_DIR"] = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ModMagic");
             using (var child = Process.Start(info))
             {
                 if (!check) return 0;

@@ -1,6 +1,7 @@
 """Sample preparation, ROM budgeting and reproducible original-Harmony exports."""
 from dataclasses import dataclass, asdict, replace
 from collections import Counter
+from .storage import exports_directory
 from pathlib import Path
 import hashlib, json, math, struct, wave
 import numpy as np
@@ -564,7 +565,7 @@ def convert_optimized(mod, timeline, settings, options, progress=None, *, object
                     raise ValueError('The existing cartridge must match the source, settings and sample options.')
             stem=''.join(c if c.isalnum() or c in '-_' else '_' for c in mod.path.stem)
             filename=stem+('-Harmony-Dual.bin' if settings.dual_volume else '-Harmony.bin')
-            target=Path(__file__).resolve().parents[1]/'exports'/filename
+            target=exports_directory()/filename
             fresh_bits=4 if all(o==SampleSettings() for o in options) else 8
             initial,audit=original_floor(mod,timeline,settings,options,target,initial,None,progress,
                                          fresh_bits=fresh_bits,strict_previous=initial is not None)

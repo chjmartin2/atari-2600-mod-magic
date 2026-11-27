@@ -4,6 +4,7 @@ from functools import lru_cache
 from itertools import islice,permutations
 import hashlib
 import json
+from .storage import exports_directory
 from pathlib import Path
 import struct
 
@@ -183,7 +184,7 @@ def read_cartridge_bytes(rom,info,mod,timeline,settings):
 
 def verified_master_path(mod):
     """Use the source bytes to locate a retained master even after a MOD is renamed."""
-    return Path(__file__).resolve().parents[1]/'exports'/'Verified-Masters'/(hashlib.sha256(mod.path.read_bytes()).hexdigest()+'.bin')
+    return exports_directory()/'Verified-Masters'/(hashlib.sha256(mod.path.read_bytes()).hexdigest()+'.bin')
 
 
 def matching_cartridge(path,mod,timeline,settings,requested):

@@ -1,4 +1,4 @@
-"""Build the offline per-user installer from a managed CPython and pinned wheel environment."""
+"""Build the offline all-users installer from a managed CPython and pinned wheel environment."""
 import argparse
 from importlib.metadata import distributions
 from pathlib import Path

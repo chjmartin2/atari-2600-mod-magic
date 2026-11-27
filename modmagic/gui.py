@@ -1,4 +1,5 @@
 """Local Tk desktop workbench. Run with python -m modmagic.gui."""
+from .storage import exports_directory
 from pathlib import Path
 from dataclasses import asdict, replace
 import json, math, queue, shutil, subprocess, tempfile, threading, time
@@ -1097,7 +1098,7 @@ class App(tk.Tk):
         from hashlib import sha256
         source=self.mod.path
         identity=sha256(source.read_bytes()).hexdigest()[:12]
-        return ROOT/'exports'/f'{source.stem}-{identity}'/name
+        return exports_directory()/f'{source.stem}-{identity}'/name
 
     def player_request_matches(self,source,target,rate,controls,options):
         try:
@@ -1126,7 +1127,7 @@ class App(tk.Tk):
         if previous and (not seed_settings_match(previous.report.get('settings'),settings)
                          or (previous.sample_settings!=options and not matching_request)):
             previous=None
-        folder=ROOT/'exports'
+        folder=exports_directory()
         stem=''.join(c if c.isalnum() or c in '-_' else '_' for c in mod.path.stem)
         mode='-Harmony-Dual' if settings.dual_volume else '-Harmony'
         suffix=('-OpenMPT48' if settings.reference_mode=='openmpt48' else
@@ -1187,7 +1188,7 @@ class App(tk.Tk):
         master = None
         if choose_master:
             selected = filedialog.askopenfilename(title='Choose the saved 1× master for this MOD (keep its JSON beside it)',
-                         initialdir=ROOT/'exports',filetypes=[('Original Harmony scanline-rate master','*.bin')])
+                         initialdir=exports_directory(),filetypes=[('Original Harmony scanline-rate master','*.bin')])
             if not selected:
                 return
             master = Path(selected)

@@ -2,6 +2,7 @@
 from dataclasses import asdict, replace
 import hashlib
 import json
+from .storage import exports_directory
 from pathlib import Path
 
 import build_demo
@@ -65,7 +66,7 @@ def saved_original(mod, timeline, settings, options):
     from .original_master import retime_original_seed
     from .z_cartridge import read_cartridge, verified_master_path
 
-    folder = Path(__file__).resolve().parents[1] / 'exports'
+    folder = exports_directory()
     master = verified_master_path(mod)
     stem = ''.join(c if c.isalnum() or c in '-_' else '_' for c in mod.path.stem)
     paths = set(folder.glob(stem+'-Harmony*.bin'))
