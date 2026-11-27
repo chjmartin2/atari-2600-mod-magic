@@ -134,7 +134,7 @@ def check_encore_media(path, bank, symbols, frames, spf, details, progress=None,
         report(progress,None,'Staged timing failed; ending this candidate')
         return staged
     if details.get('lower_scene') or spf==524 and (details.get('custom_playfield') or
-                     (details.get('event_format') in ('channel-lz-v3','grain-span') and details.get('event_storage')=='bank')):
+                     (details.get('event_format') in ('channel-lz-v3','grain-span','inline-span') and details.get('event_storage')=='bank')):
         # Direct SD executes FAT sector lookups inside the LZ decoder. The
         # staged verifier serves those bytes from a different code path.
         try:

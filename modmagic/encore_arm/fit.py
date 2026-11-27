@@ -142,7 +142,11 @@ class PhysicalFit:
             trial=copy(bank)
             trial.report=dict(bank.report,encore_sequential_score=mode)
             try:
-                self._compile_score(trial,progress)
+                if (mode=='inline' and self.count==524 and self.appearance
+                        and not (self.appearance.get('visualization') or {}).get('design')):
+                    self._compile_score(trial,progress,slice_ticks=1000)
+                else:
+                    self._compile_score(trial,progress)
                 if self.enforce_timing:
                     try:
                         self._verify_rate(trial,progress)

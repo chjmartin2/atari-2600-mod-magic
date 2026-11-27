@@ -343,6 +343,33 @@ def _channel_score(records, frames, clock_spec):
 
 def score_payload(events, frames, codec_info=None, *, sequential=False):
     notes, raw, width = _pack_score(events, frames)
+    if sequential == 'inline':
+        # Common voice updates cost one byte. Less frequent updates carry all
+        # their operands inline, keeping the resident dictionary bounded.
+        spans = []
+        counts = Counter()
+        pos = 0
+        while raw[pos]:
+            duration, mask = raw[pos:pos+2]
+            pos += 2
+            ids = []
+            for _ in range(mask.bit_count()):
+                note = int.from_bytes(raw[pos:pos+width], 'little')
+                pos += width
+                ids.append(note)
+            counts.update(ids)
+            spans.append((duration, mask, ids))
+        common = {note: i for i, (note, _) in enumerate(counts.most_common(255))}
+        data = bytearray()
+        for duration, mask, ids in spans:
+            data.extend((duration, mask))
+            for note in ids:
+                data.append(common.get(note, 255))
+                if note not in common:
+                    step, offset, sid, gain, trigger = notes[note]
+                    data.extend(struct.pack('<IHBB', step, offset, sid | (trigger << 7), gain))
+        data.append(0)
+        return [notes[i] for i in common], bytes(data), 1
     if sequential == 'grain':
         from .grain_stream import encode
         result=encode(events,frames)
@@ -394,12 +421,11 @@ def physical_scores(tracker, sample_end):
     choice=tracker.report.get('encore_sequential_score')
     notes,score,width=score_payload(tracker.events,tracker.frames,clock,sequential=choice)
     classic=(notes,score,width,choice if choice is not None else False)
-    if choice is not None or not any(voice[2] and voice[4] for _,cs in tracker.events for voice in cs.values()):
+    if choice is not None:
         return [classic]
     from .grain_stream import encode
-    compact=encode(tracker.events,tracker.frames)
-    if compact is None:
-        return [classic]
+    compact=encode(tracker.events,tracker.frames) if any(
+        voice[2] and voice[4] for _,cs in tracker.events for voice in cs.values()) else None
 
     def rank(candidate):
         notes,data,width,_=candidate
@@ -408,7 +434,10 @@ def physical_scores(tracker, sample_end):
         return resident>0x6800, len(data)+12*len(notes)
 
     # Stable ordering keeps the established decoder on equal footprints.
-    return sorted([classic, (*compact,'grain')],key=rank)
+    layouts = sorted([classic, (*compact,'grain')],key=rank) if compact else [classic]
+    if width == 0 or (len(notes) > 255 and not compact):
+        layouts.append((*score_payload(tracker.events,tracker.frames,sequential='inline'),'inline'))
+    return layouts
 
 
 def _song_event_defines(events, width, tracks):
@@ -541,7 +570,7 @@ def pack_tracker(tracker, out, bank_name=None, *, hot_bytes=8192, progress=None,
     if tile_order is not None:
         if hot_bytes:
             raise ValueError('Split sample packets require the sector-map player.')
-        used, mapping = _split_packets(bank, samples, payloads, tile_order)
+        used, tile_map = _split_packets(bank, samples, payloads, tile_order)
         payload = memoryview(bank)[PAGE:used]
         head = struct.pack('<8sII16s', b'NESBANK1', BANK_SIZE, zlib.crc32(payload),
                            hashlib.sha256(payload).digest()[:16])
@@ -595,22 +624,24 @@ def pack_tracker(tracker, out, bank_name=None, *, hot_bytes=8192, progress=None,
 typedef struct {{ uint32_t offset; uint16_t points, loop; uint8_t format, book; }} SongSample;
 typedef struct {{ uint32_t step; uint16_t offset; uint8_t sid, gain, trigger; }} SongNote;
 '''
-    mapping = info.get('normalization')
-    if mapping:
-        song += (f"#define NORMALIZE_GAIN {mapping['multiplier']}\n"
-                 f"#define NORMALIZE_BIAS ({mapping['bias']})\n"
-                 f"#define NORMALIZE_SHIFT {mapping['shift']}\n")
+    normalization = info.get('normalization')
+    if normalization:
+        song += (f"#define NORMALIZE_GAIN {normalization['multiplier']}\n"
+                 f"#define NORMALIZE_BIAS ({normalization['bias']})\n"
+                 f"#define NORMALIZE_SHIFT {normalization['shift']}\n")
     song += _array('song_header', head)
     if tile_order is not None:
         song += (f'#define SONG_FIRST_TILE {BANK_HEADER_BYTES//128}u\n'
                  + 'static const uint16_t song_tiles[] = {\n'
-                 + ',\n'.join(', '.join(map(str, mapping[i:i+24])) for i in range(0,len(mapping),24))
+                 + ',\n'.join(', '.join(map(str, tile_map[i:i+24])) for i in range(0,len(tile_map),24))
                  + '\n};\n')
     song += 'static const SongSample song_samples[32] = {\n    ' + _rows(samples) + '\n};\n'
     if width:
         song += 'static const SongNote song_notes[] = {\n    ' + _rows(notes or [(0, 0, 0, 0, 0)]) + '\n};\n'
     if score_format=='grain':
         song += '#define SONG_GRAIN_OFFSETS 1\n'
+    elif score_format=='inline':
+        song += '#define SONG_INLINE_NOTES 1\n'
     if offset is not None:
         song += f'#define SONG_EVENT_BANK_OFFSET {offset}u\n'
     song += _song_event_defines(events, width, tracks)
@@ -622,12 +653,13 @@ typedef struct {{ uint32_t step; uint16_t offset; uint8_t sid, gain, trigger; }}
     visual=({**settings, **(appearance or {})}.get('visualization') or {})
     from ..low_scenes import FINE
     from .. import review_playfield as review
-    return dict(normalization=mapping,review_raster=visual.get('mode') in review.MODES,lower_scene=visual.get('mode') in SCENES,fine_raster=visual.get('mode') in FINE,bank=name, bank_bytes=len(bank), bank_used_bytes=used, bank_sha256=bank_hash,
+    return dict(normalization=normalization,review_raster=visual.get('mode') in review.MODES,lower_scene=visual.get('mode') in SCENES,fine_raster=visual.get('mode') in FINE,bank=name, bank_bytes=len(bank), bank_used_bytes=used, bank_sha256=bank_hash,
                 custom_playfield=bool(({**settings, **(appearance or {})}.get('visualization') or {}).get('design')),
                 sample_layout='playback-ordered 128-byte fragments' if tile_order is not None else 'linear',
                 frames=tracker.frames, notes=len(notes), event_bytes=len(events), note_id_bytes=width,
                 score_total_bytes=len(events)+12*len(notes), score_resident_bytes=len(tables)+12*len(notes),
                 event_format=('grain-span' if score_format=='grain'
+                              else 'inline-span' if score_format=='inline'
                               else 'encore-span' if width else 'channel-lz-v3'),
                 event_storage='bank' if offset is not None else 'embedded', streamed_event_bytes=len(stream),
                 source_led_filter=bool(info.get('led_filter')), led_filter=False,

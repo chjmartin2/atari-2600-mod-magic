@@ -267,6 +267,26 @@ def _sample_allocations(mod,timeline,settings,options,progress,capacity,physical
     if (physical_fit is None or physical_fit.enforce_timing is not True or not settings.auto_fit
             or not physical_fit.rejections):
         return
+    # Smaller VQ packets can occupy more player flash (codebooks) and take
+    # longer to mix than PCM. Price native 8-bit reads as a timing alternative.
+    if not physical_fit.sustained:
+        for divide in (2,4,8,16):
+            indices=[]
+            for menu in menus:
+                choices=[i for i,p in enumerate(menu.packets) if p.bits==8 and p.divide==divide]
+                if not choices and len(menu.packets)!=1:
+                    break
+                indices.append(choices[0] if choices else 0)
+            if len(indices)!=len(menus) or tuple(indices) in seen:
+                continue
+            seen.add(tuple(indices))
+            try:
+                result=_build_allocation(builder,tracks,settings,options,menus,indices,progress)
+            except CandidateDoesNotFit:
+                continue
+            yield f'Native PCM timing trial · divisor {divide}', result
+            if result.report['rom_sha256'] in physical_fit.sustained:
+                break
     # Use the actual audio footprint as the starting point. An almost-empty
     # bank can still miss deadlines when four voices change sectors together.
     def occupied(selection):

@@ -93,7 +93,7 @@ def _link(pack, work, spf, zig, slice_ticks, metrics=None, source_overrides=None
     env.setdefault("ZIG_GLOBAL_CACHE_DIR", str(cache))
     env.setdefault("ZIG_LOCAL_CACHE_DIR", str(work / "zig-cache"))
     def run(*args):
-        result = subprocess.run([str(zig), *map(str, args)], cwd=work, env=env,
+        result = subprocess.run([str(zig), *map(str, args)], cwd=work, env=env, creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0),
                                 capture_output=True, text=True)
         if result.returncode:
             raise RuntimeError(result.stderr.strip() or result.stdout.strip() or f"Zig exited with {result.returncode}")

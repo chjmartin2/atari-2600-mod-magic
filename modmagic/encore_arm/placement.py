@@ -35,6 +35,27 @@ def rank(plan):
             -nominal['minimum_buffer_samples'], nominal['instrument_sector_reads']+nominal['score_sector_reads'])
 
 
+class ReplayInterrupted(RuntimeError):
+    """Windows stopped a placement helper before it produced a complete trace."""
+
+
+def replay_output(args):
+    """Run the placement simulation without attaching a console to the desktop app."""
+    flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+    for attempt in range(2):
+        try:
+            return subprocess.check_output(args, text=True, stderr=subprocess.PIPE, creationflags=flags)
+        except subprocess.CalledProcessError as error:
+            interrupted = os.name == 'nt' and error.returncode & 0xffffffff == 0xc000013a
+            if interrupted and attempt == 0:
+                continue
+            if interrupted:
+                raise ReplayInterrupted('Windows interrupted the Encore sector replay twice. '
+                                   'The cartridge timing check did not complete.') from error
+            detail = (error.stderr or '').strip() or f'exit code {error.returncode}'
+            raise RuntimeError(f'Encore sector replay failed ({args[3]}): {detail}') from error
+
+
 def plans(pack, media, budget, zig, embedded):
     compiler = find_zig(zig)
     runner = pack/('replay.exe' if os.name=='nt' else 'replay')
@@ -42,8 +63,8 @@ def plans(pack, media, budget, zig, embedded):
     env.setdefault('ZIG_GLOBAL_CACHE_DIR', str(Path(os.environ.get('LOCALAPPDATA', tempfile.gettempdir()))/'ModMagic/ZigCache'))
     env.setdefault('ZIG_LOCAL_CACHE_DIR', str(pack/'zig-cache'))
     subprocess.run([compiler,'cc','-O2','-DENCORE_RATE=4','-I',pack,'-I',FIRMWARE,
-                    Path(__file__).with_name('placement_replay.c'),'-o',runner],env=env,check=True)
-    text = subprocess.check_output([runner,media,str(min(64, budget//PAGE)),str(int(embedded))],text=True)
+                    Path(__file__).with_name('placement_replay.c'),'-o',runner],env=env,check=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+    text = replay_output([runner,media,str(min(64, budget//PAGE)),str(int(embedded))])
     paths = defaultdict(list)
     candidates = []
     for line in text.splitlines():
@@ -58,7 +79,7 @@ def plans(pack, media, budget, zig, embedded):
 def refine_at_budget(runner, media, embedded, plan):
     pages = plan['sectors']
     args = [runner, media, str(len(pages)), str(int(embedded)), *map(str,pages)]
-    values = list(map(int,subprocess.check_output(args,text=True).split()))
+    values = list(map(int,replay_output(args).split()))
     return dict(nominal=estimate(values[:6]),slow_card=estimate(values[6:12]),
                 sectors=values[12:],search='page exchanges')
 
@@ -97,6 +118,26 @@ def coaccess_order(bank, groups):
             sector.append(tile)
         order.extend(sector)
     return order
+
+
+def fragment_layouts(runner, media, bank, depth):
+    if depth < 2:
+        order = list(map(int, replay_output([runner, media, '0', 'tiles']).split()))
+        return [('playback-ordered 128-byte fragments', order)]
+    # Each group preserves the first access to each tile within its mix block.
+    # Repeated identical groups cannot introduce a tile for the first time.
+    first_seen = {}
+    def groups():
+        for line in replay_output([runner, media, '0', 'groups']).splitlines():
+            group = tuple(map(int, line.split()))
+            first_seen.update(dict.fromkeys(group))
+            yield group
+    grouped = coaccess_order(bank, groups())
+    order = list(first_seen)
+    layouts = [('playback-ordered 128-byte fragments', order)]
+    if grouped and grouped != order:
+        layouts.append(('co-access grouped 128-byte fragments', grouped))
+    return layouts
 
 
 def select_placement(fit, master, pack, progress, *, tile_order=None,slice_ticks=None,
@@ -149,9 +190,8 @@ def select_placement(fit, master, pack, progress, *, tile_order=None,slice_ticks
                             raise
                     else:
                         details,plan,program=metrics,trial,player.read_bytes()
-            comparison = subprocess.check_output(
-                [runner, media, '0', str(int(embedded)), 'compare', *map(str, plan['sectors'])],
-                text=True)
+            comparison = replay_output(
+                [runner, media, '0', str(int(embedded)), 'compare', *map(str, plan['sectors'])])
             plan['stella_sd_estimate'] = estimate(list(map(int, comparison.split())))
             details.update(hot_bytes=size,placement=plan)
             if slice_ticks is not None:
@@ -172,13 +212,14 @@ def select_placement(fit, master, pack, progress, *, tile_order=None,slice_ticks
             break
     if tile_order is None and (winner is None or winner[0]['placement']['slow_card']['missed_pairs']):
         report(progress,None,'Splitting instruments into lossless fragments in playback order')
-        order = list(map(int,subprocess.check_output([runner,media,'0','tiles'],text=True).split()))
-        layouts=[('playback-ordered 128-byte fragments',order)]
-        if master.report.get('settings',{}).get('trace_depth',0)>=2:
-            groups=subprocess.check_output([runner,media,'0','groups'],text=True).splitlines()
-            grouped=coaccess_order(bank,(tuple(map(int,line.split())) for line in groups))
-            if grouped and grouped!=order:
-                layouts.append(('co-access grouped 128-byte fragments',grouped))
+        try:
+            layouts = fragment_layouts(runner, media, bank, master.report.get('settings',{}).get('trace_depth',0))
+        except ReplayInterrupted as error:
+            if winner is None:
+                raise
+            compared.append(dict(sample_layout='fragment search', status=str(error)))
+            report(progress,None,'Fragment search interrupted; checking the previously linked layout')
+            layouts = []
         for label,sequence in layouts:
             report(progress,None,f'Testing {label}')
             try:

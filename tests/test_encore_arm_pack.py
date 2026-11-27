@@ -24,6 +24,50 @@ DEMO = Path(__file__).resolve().parents[1] / 'examples' / 'Mod-Magic-Demo.mod'
 
 
 class EncoreArmPackTest(unittest.TestCase):
+    def test_sequential_score_roundtrips_common_and_literal_notes(self):
+        from modmagic.encore_arm.pack import score_payload
+        events = [(i, {i % 4: (i % 31 + 1, i % 65, i % 2, 0xf0000000+i, i << 16)})
+                  for i in range(300)]
+        events.append((600, events[0][1]))
+        notes, stream, width = score_payload(events, 601, sequential='inline')
+        self.assertEqual((len(notes), width), (255, 1))
+        pos = frame = 0
+        decoded = []
+        while stream[pos]:
+            duration, mask = stream[pos:pos+2]
+            pos += 2
+            changes = {}
+            for channel in range(4):
+                if mask & (1 << channel):
+                    token = stream[pos]
+                    pos += 1
+                    if token == 255:
+                        step, offset, flags, gain = struct.unpack_from('<IHBB', stream, pos)
+                        pos += 8
+                        sid, trigger = flags & 31, flags >> 7
+                    else:
+                        step, offset, sid, gain, trigger = notes[token]
+                    changes[channel] = (sid, gain, trigger, step, offset << 16)
+            if changes:
+                decoded.append((frame, changes))
+            frame += duration
+        self.assertEqual(decoded, events)
+        self.assertEqual((pos, frame), (len(stream)-1, 601))
+
+    def test_fragment_addresses_survive_with_and_without_normalization(self):
+        master = _prepare_master(DEMO, None, None, None, None)
+        gain = dict(multiplier=3, bias=-4, shift=1)
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            for normalization in (gain, None):
+                with self.subTest(normalization=normalization):
+                    tracker = replace(master, report=dict(master.report, normalization=normalization))
+                    info = pack_tracker(tracker, directory, hot_bytes=0, tile_order=[])
+                    song = (directory / 'song.h').read_text()
+                    self.assertRegex(song, r'song_tiles\[\] = \{\s*\d+')
+                    self.assertEqual('#define NORMALIZE_GAIN 3' in song, bool(normalization))
+                    self.assertEqual(info['normalization'], normalization)
+
     def test_save_as_keeps_encore_bank_name_and_rewrites_preview_reference(self):
         from modmagic.export_files import StagedExport
 

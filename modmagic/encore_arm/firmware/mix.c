@@ -258,6 +258,20 @@ static void next_events(void) {
     for (unsigned c = 0; c < 4; c++)
         if (mask & (1u << c)) {
             unsigned id = event_at(0,event_pos++);
+#ifdef SONG_INLINE_NOTES
+            if (id == 255) {
+                unsigned step = 0, offset = 0;
+                for (unsigned i = 0; i < 4; ++i)
+                    step |= (uint32_t)event_at(0,event_pos++) << (8*i);
+                hsd_checkpoint();
+                offset = event_at(0,event_pos++);
+                offset |= (unsigned)event_at(0,event_pos++) << 8;
+                unsigned flags = event_at(0,event_pos++);
+                unsigned gain = event_at(0,event_pos++);
+                apply_note(c, flags & 31u, step, gain, flags >> 7, offset);
+                continue;
+            }
+#endif
 #if SONG_NOTE_ID_BYTES == 2
             id |= (unsigned)event_at(0,event_pos++) << 8;
 #endif
@@ -512,6 +526,9 @@ void music_block(uint8_t *dest, unsigned count) {
 #endif
             int level = (output >> 9) + 16;
             dest[i] = (uint8_t)(level < 0 ? 0 : level > 30 ? 30 : level);
+#if defined(SONG_INLINE_NOTES) && defined(NORMALIZE_GAIN) && ENCORE_RATE == 4
+            if (i == 7) hsd_checkpoint();
+#endif
 #ifdef GRID_VISUAL_PRECISION
             /* The original five DAC bits remain in bits 0..4. Keep the
                half-step for the master trace above the TIA volume bits. */
