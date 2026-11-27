@@ -40,7 +40,7 @@ internal static class Launcher
 
     static void Install()
     {
-        Console.WriteLine("Preparing MOD Magic for Windows. Downloading the private Python runtime, encoder dependencies and cartridge support.");
+        Console.WriteLine("Preparing MOD Magic for Windows. Downloading the private Python runtime and encoder dependencies.");
         Directory.CreateDirectory(Runtime);
         using (File.Open(Path.Combine(Runtime, "setup.lock"), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None))
         {
@@ -59,7 +59,6 @@ internal static class Launcher
             File.Delete(wheel);
             Checked(uv, "venv --no-config --clear --managed-python --python 3.14.7 .runtime/venv");
             Checked(uv, "pip install --no-config --default-index https://pypi.org/simple --no-deps --only-binary :all: --require-hashes --python .runtime/venv/Scripts/python.exe -r packaging/windows/requirements.lock");
-            Checked(Path.Combine(Runtime, "venv/Scripts/python.exe"), "-E -s setup_cartridge.py");
             Checked(Path.Combine(Runtime, "venv/Scripts/python.exe"), "-E -s packaging/windows/check_runtime.py");
             File.WriteAllText(Path.Combine(Runtime, "installed-1.0"), Root);
         }
@@ -72,8 +71,15 @@ internal static class Launcher
         {
             string marker = Path.Combine(Runtime, "installed-1.0");
             string python = Path.Combine(Runtime, "venv/Scripts/python.exe");
-            if (!File.Exists(marker) || File.ReadAllText(marker) != Root || !File.Exists(python)
-                || !File.Exists(Path.Combine(Root, "cdfjplus-driver.bin")))
+            string driver = Path.Combine(Root, "cdfjplus-driver.bin");
+            if (!File.Exists(driver)) throw new IOException("The bundled CDFJ+ driver is missing. Extract the complete release ZIP again.");
+            using (var hash = SHA256.Create())
+            using (var input = File.OpenRead(driver))
+            {
+                if (BitConverter.ToString(hash.ComputeHash(input)).Replace("-", "") != "9D1CF0FB16ED7AC7633C71A436066B2470A0BDB9B54323588793C2B1D2A95D0C")
+                    throw new InvalidDataException("The bundled CDFJ+ driver failed verification. Extract the complete release ZIP again.");
+            }
+            if (!File.Exists(marker) || File.ReadAllText(marker) != Root || !File.Exists(python))
                 Install();
             if (args.Length == 1 && args[0] == "--check")
                 return Run(python, "-E -s packaging/windows/check_runtime.py");

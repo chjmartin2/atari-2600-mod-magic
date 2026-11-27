@@ -7,7 +7,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parent
 ROOT_FILES = {
     "LICENSE", "README.md", "THIRD_PARTY.md", ".gitignore", "setup_cartridge.py",
-    "package_source.py", "build_demo.py", "verify_demo.py", "requirements.txt",
+    "cdfjplus-driver.bin", "package_source.py", "build_demo.py", "verify_demo.py", "requirements.txt",
     "Run-Converter.cmd", "Run-Stella.cmd", "Open Encore Studio.cmd",
     "Run-Converter-Standalone-Timing.cmd",
 }

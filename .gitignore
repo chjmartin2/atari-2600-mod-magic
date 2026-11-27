@@ -9,7 +9,7 @@
 !/Open Encore Studio.cmd
 !/build_demo.py
 !/verify_demo.py
-# Cartridge support is installed locally by setup_cartridge.py.
+!/cdfjplus-driver.bin
 !/modmagic/
 !/native/
 !/tests/
