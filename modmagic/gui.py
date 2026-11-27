@@ -110,7 +110,7 @@ class App(tk.Tk):
         self.status=tk.StringVar(value='Open a four-channel MOD to begin.'); self.metrics=tk.StringVar(value='Four-channel Amiga tracker modules')
         self.name=tk.StringVar(value='Open a module'); self.seek=tk.DoubleVar(value=0)
         self.theme=tk.StringVar(value='Rainbow'); self.cycle=tk.BooleanVar(value=True); self.brightness=tk.IntVar(value=0)
-        self.gain=tk.DoubleVar(value=1.0); self.scope_gain=tk.IntVar(value=4); self.start=tk.DoubleVar(value=0); self.end=tk.DoubleVar(value=0)
+        self.normalize_mod=tk.BooleanVar(value=True); self.gain=tk.DoubleVar(value=1.0); self.scope_gain=tk.IntVar(value=4); self.start=tk.DoubleVar(value=0); self.end=tk.DoubleVar(value=0)
         defaults=scope96()
         self.scope_window_ms=tk.IntVar(value=10); self.scope_demo=None; self.scope_preview=None
         self.mixer_rate=tk.IntVar(value=defaults.mixer_rate); self.visual_fps=tk.IntVar(value=defaults.visual_fps); self.rom_spectrum=tk.BooleanVar(value=defaults.spectrum)
@@ -148,7 +148,7 @@ class App(tk.Tk):
             self.iconphoto(True, tk.PhotoImage(file=ROOT / 'modmagic/assets/cartridge.png'))
         set_style(self)
         self.build_ui(); self.after(70,self.poll); self.after(50,self.animate)
-        for var in (self.gain,self.scope_gain,self.scope_window_ms,self.brightness,self.visual_fps,self.rom_spectrum,self.channel_scopes,self.master_scope,self.display_mode): var.trace_add('write',lambda *args:self.invalidate())
+        for var in (self.normalize_mod,self.gain,self.scope_gain,self.scope_window_ms,self.brightness,self.visual_fps,self.rom_spectrum,self.channel_scopes,self.master_scope,self.display_mode): var.trace_add('write',lambda *args:self.invalidate())
         self.mixer_rate.trace_add('write',lambda *args:self.mixer_changed())
         self.output_dither.trace_add('write',lambda *args:self.invalidate())
         self.reference_mode.trace_add('write',lambda *args:self.reference_changed())
@@ -270,7 +270,7 @@ class App(tk.Tk):
 
     def settings(self):
         size=self.target_bytes()//1024
-        settings=Settings(cartridge_target=self.cartridge_target.get(),size_kib=size,theme=self.theme.get(),cycle=self.cycle.get(),brightness=self.brightness.get(),gain=self.gain.get(),scope_gain=self.scope_gain.get(),
+        settings=Settings(normalize_mod=self.normalize_mod.get(),cartridge_target=self.cartridge_target.get(),size_kib=size,theme=self.theme.get(),cycle=self.cycle.get(),brightness=self.brightness.get(),gain=self.gain.get(),scope_gain=self.scope_gain.get(),
                         start=self.start.get(),end=self.end.get(),auto_fit=self.fit.get(),filter=self.filtered.get(),
                         reference_mode=self.active_reference_mode(),reference_wav=self.reference_wav.get(),
                         reference_wav_sha256=self.reference_wav_sha256.get(),reference_mod_sha256=self.reference_mod_sha256.get(),

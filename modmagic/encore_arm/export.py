@@ -46,6 +46,9 @@ def _prepare_master(source, master, options, controls, progress, *, samples_per_
                              'with dither off and no switched LED filter.')
         settings = Settings(**info['settings'])
         tracker = read_cartridge(master, mod, timeline, settings)
+        if controls is not None:
+            tracker = replace(tracker,report=dict(tracker.report,settings=dict(
+                tracker.report['settings'],normalize_mod=controls.normalize_mod)))
         optimize_master = controls is not None and controls.reference_mode == 'openmpt48' and controls.auto_fit
         if not workflow.fit_samples and not optimize_master and controls is not None and controls.reference_mode == 'openmpt48':
             from ..openmpt_output import OpenMPTComparison
@@ -72,7 +75,7 @@ def _prepare_master(source, master, options, controls, progress, *, samples_per_
         # An imported master owns the song/excerpt and playback settings it was
         # compiled with. Refit at the requested effort against the chosen master WAV.
         settings = replace(Settings(**tracker.report['settings']),cartridge_target='tracker',size_kib=512,
-                           auto_fit=controls.auto_fit,trace_depth=controls.trace_depth,
+                           auto_fit=controls.auto_fit,trace_depth=controls.trace_depth,normalize_mod=controls.normalize_mod,
                            **{key:getattr(controls,key) for key in REFERENCE_FIELDS})
     if options is None:
         if tracker is None:

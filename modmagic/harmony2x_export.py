@@ -204,6 +204,8 @@ def _build(source, master, controls, options, staged, exact_master, candidate_ca
         base = read_cartridge(master, mod, timeline, Settings(**manifest['settings']))
         if preview_requested:
             controls = replace(controls,start=manifest['settings']['start'],end=manifest['settings']['end'])
+            base = replace(base, report=dict(base.report, settings=dict(
+                base.report['settings'], normalize_mod=controls.normalize_mod)))
             if controls.visualization:
                 appearance = {key: getattr(controls, key) for key in
                               ('visualization', 'theme', 'cycle', 'brightness', 'scope_gain')}

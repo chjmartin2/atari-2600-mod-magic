@@ -70,6 +70,7 @@ class Settings:
     reference_wav: str=''
     reference_wav_sha256: str=''
     reference_mod_sha256: str=''
+    normalize_mod: bool=False  # historical project/API behavior; Studio defaults new projects on
     visualization: dict | None=None
 
 
@@ -77,7 +78,7 @@ REFERENCE_FIELDS=('reference_mode','reference_wav','reference_wav_sha256','refer
 
 def saved_settings_match(fields, settings):
     """Apply only the behavior of features that did not exist in older projects."""
-    historical={'channel_scopes':True,'master_scope':True,'display_mode':'full','diagnostic_grid':False,
+    historical={'normalize_mod':False,'channel_scopes':True,'master_scope':True,'display_mode':'full','diagnostic_grid':False,
                 'scope_window_ms':0,'output_dither':False,'trace_source':'','trace_depth':0,
                 'trace_pool_limit':0,'trace_sections':True,'dual_volume':False,
                 'cartridge_target':'harmony','size_kib':32,'reference_mode':'native8','reference_wav':'',
@@ -645,6 +646,17 @@ def _build_rom(mod,timeline,settings,plan,progress=None,*,shared=None,event_info
                       led=led,mixer_rate=settings.mixer_rate,loop=playback_loop)
     if filter_coefficients is not None:
         player.filter_coefficients=filter_coefficients
+    player.normalization = None
+    if settings.normalize_mod and validate_only:
+        # Count the maximum size of the scaling instructions and literal pool.
+        player.normalization = dict(multiplier=12345, bias=654321, shift=12)
+    elif settings.normalize_mod:
+        from .normalization import parameters
+        # Use the fitted instruments, actual note schedule and filter for this cartridge.
+        view = Result(b'', prepared, events, frames, dict(settings=asdict(settings),
+            samples_per_frame=samples_per_frame(settings), led_filter=led,
+            filter_events=list(switches.items()), led_filter_coefficients=player.filter_coefficients), opts)
+        player.normalization = parameters(view)
     configure_sample_decoder(player,prepared,shared)
     player.omit_event_header=event_info is not None
     from .section_trace import LENGTHS, SectionBook
@@ -841,7 +853,7 @@ def _build_rom(mod,timeline,settings,plan,progress=None,*,shared=None,event_info
         sample_stats.append(item)
         if not opt.mute and source_rms and stored_rms<source_rms*.15:
             quality.append(f'Sample {i} ({source.name}): prepared signal is '+('silent.' if stored_rms==0 else 'strongly attenuated; audition it or reduce downsampling.'))
-    report=dict(title=mod.title,source_sha256=hashlib.sha256(mod.path.read_bytes()).hexdigest(),
+    report=dict(normalization=player.normalization,title=mod.title,source_sha256=hashlib.sha256(mod.path.read_bytes()).hexdigest(),
                 rom_sha256=hashlib.sha256(rom).hexdigest(),rom_bytes=budget,used_bytes=offset,
                 free_bytes=budget-offset,event_bytes=len(stream),sample_bytes=sample_bytes,
                 alignment_bytes=(-len(stream))%4+sample_padding,
@@ -990,6 +1002,9 @@ def render_result(result,progress=None,raw_mix=False):
             for index,value in enumerate(mixed):
                 filtered=led_filter.step(value,filter_state,filter_coefficients)
                 if enabled: mixed[index]=filtered
+        if not raw_mix and result.report.get("normalization"):
+            from .normalization import apply
+            mixed=apply(mixed,result.report["normalization"])
         levels,carry,clip_count=dac.quantize(mixed,dither,carry)
         clipped+=clip_count
         out[f*count:(f+1)*count]=mixed if raw_mix else levels*dac.preview_step

@@ -349,6 +349,8 @@ def _mixer(tracker, visual_fps, spectrum, channel_scopes, master_scope, display_
         b("mixed")
     label("mixed")
     lit(5, STATE)
+    from .normalization import emit
+    emit(t, getattr(tracker,"normalization",None))
     quant_shift=9 if dual_volume else 10
     if output_dither:
         # Feed back the discarded fraction. Keep it bounded even when the

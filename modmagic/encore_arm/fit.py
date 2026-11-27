@@ -160,6 +160,11 @@ class PhysicalFit:
                 report(progress,None,f'Trying the alternate lossless score layout - {exc}')
 
     def _compile_score(self,bank,progress,*,slice_ticks=None):
+        if bank.report.get('settings',{}).get('normalize_mod'):
+            from ..openmpt_output import at_playback_rate
+            physical = at_playback_rate(bank, self.count, physical_encore=True)
+            bank = copy(bank)
+            bank.report = dict(bank.report, normalization=physical.report['normalization'])
         from .build import build_player
         with tempfile.TemporaryDirectory(prefix='encore-pack-',dir=self.directory) as tmp:
             pack=Path(tmp)

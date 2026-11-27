@@ -7,6 +7,8 @@ MOD Magic converts four-channel Amiga MOD arrangements into playable NTSC Atari 
 | Original Harmony | One 32 KiB BIN containing the player, score, and instruments | 7.85, 15.7, or 31.4 kHz |
 | Harmony Encore ARM | A CU player and its matching BIN sample bank, with up to 512 KiB of bank storage | 7.85, 15.7, or 31.4 kHz |
 
+**Normalize MOD** on the Encode tab is enabled for new Studio projects. The encoder measures the fitted four-channel mix over the selected song range and maps its waveform peaks to the cartridge DAC before quantization. The saved project retains the switch. The source MOD stays available at its original level.
+
 ## Run on Windows
 
 Run **MOD Magic Setup.exe**, then open **MOD Magic** from the Start menu. Setup installs for all users under `C:\Program Files\RetroComputerist\MOD Magic` by default and works offline. Windows requests administrator approval for setup. Launch Studio normally from Start. Each account keeps its own working exports under `%LOCALAPPDATA%\ModMagic\exports`. It includes the private 64-bit Python runtime, Tk, the encoder libraries, Zig, the CDFJ+ driver and the Stella timing core. Source audition uses an external FFmpeg build with libopenmpt, and interactive SDL preview needs SDL2.

@@ -595,6 +595,11 @@ def pack_tracker(tracker, out, bank_name=None, *, hot_bytes=8192, progress=None,
 typedef struct {{ uint32_t offset; uint16_t points, loop; uint8_t format, book; }} SongSample;
 typedef struct {{ uint32_t step; uint16_t offset; uint8_t sid, gain, trigger; }} SongNote;
 '''
+    mapping = info.get('normalization')
+    if mapping:
+        song += (f"#define NORMALIZE_GAIN {mapping['multiplier']}\n"
+                 f"#define NORMALIZE_BIAS ({mapping['bias']})\n"
+                 f"#define NORMALIZE_SHIFT {mapping['shift']}\n")
     song += _array('song_header', head)
     if tile_order is not None:
         song += (f'#define SONG_FIRST_TILE {BANK_HEADER_BYTES//128}u\n'
@@ -617,7 +622,7 @@ typedef struct {{ uint32_t step; uint16_t offset; uint8_t sid, gain, trigger; }}
     visual=({**settings, **(appearance or {})}.get('visualization') or {})
     from ..low_scenes import FINE
     from .. import review_playfield as review
-    return dict(review_raster=visual.get('mode') in review.MODES,lower_scene=visual.get('mode') in SCENES,fine_raster=visual.get('mode') in FINE,bank=name, bank_bytes=len(bank), bank_used_bytes=used, bank_sha256=bank_hash,
+    return dict(normalization=mapping,review_raster=visual.get('mode') in review.MODES,lower_scene=visual.get('mode') in SCENES,fine_raster=visual.get('mode') in FINE,bank=name, bank_bytes=len(bank), bank_used_bytes=used, bank_sha256=bank_hash,
                 custom_playfield=bool(({**settings, **(appearance or {})}.get('visualization') or {}).get('design')),
                 sample_layout='playback-ordered 128-byte fragments' if tile_order is not None else 'linear',
                 frames=tracker.frames, notes=len(notes), event_bytes=len(events), note_id_bytes=width,

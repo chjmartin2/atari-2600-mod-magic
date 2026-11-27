@@ -344,6 +344,8 @@ class Studio:
             fill='x', padx=16, pady=(3, 4))
         caption(build, 'Optimization')
         self.workflow_box=form_choice(build,a.workflow_choice,WORKFLOWS)
+        self.normalize_check=ttk.Checkbutton(build,text="Normalize MOD",variable=a.normalize_mod,style="Panel.TCheckbutton")
+        self.normalize_check.pack(anchor="w",padx=17,pady=(3,0))
         self.seed_check=ttk.Checkbutton(build,text='Use matching saved cartridges',variable=a.use_saved_cartridge,
                                        style='Panel.TCheckbutton')
         self.seed_check.pack(anchor='w',padx=16,pady=(2,0))
@@ -673,6 +675,7 @@ class Studio:
         self.target_box.configure(state='disabled' if a.busy else 'readonly')
         self.workflow_box.configure(state='disabled' if a.busy else 'readonly')
         self.effort_box.configure(state='disabled' if a.busy else 'readonly')
+        self.normalize_check.state(['disabled'] if a.busy else ['!disabled'])
         self.seed_check.state(['disabled'] if a.busy else ['!disabled'])
         self.import_training.state(['!disabled'] if a.use_saved_cartridge.get() and a.mod and not a.busy else ['disabled'])
         self.export.configure(text='Export .CU' if encore else 'Export .BIN')

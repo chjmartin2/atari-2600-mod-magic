@@ -371,6 +371,11 @@ class FixedSectionLayout:
 
     def try_build(self,prepared,options):
         base=self.base
+        if base.report['settings'].get('normalize_mod'):
+            from .normalization import parameters
+            trial = replace(base, prepared=prepared, report=base.report.copy())
+            if parameters(trial) != base.report.get('normalization'):
+                return None  # this packet edit requires recompiling the mixer constants
         rom=bytearray(base.rom)
         relocate=False
         used=base.report['used_bytes']

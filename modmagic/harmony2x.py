@@ -93,6 +93,8 @@ def _music(master, stream, shared, checkpoint, vq_zero_tail=False, compact_pages
     player.voices(t,half_phase=STATE+4,section_cache=CACHE-32 if player.section_trace else False,
                   checkpoint='check_time')
     t.literal(5,STATE)
+    from .normalization import emit
+    emit(t, info.get("normalization"))
     if dither:
         o.ld(2,5,2); o.plus(2,2,6); t.shift(0x1000,0,2,9)
         o.shl(2,2,23); o.shr(2,2,23); o.st(2,5,2)
@@ -136,6 +138,14 @@ def convert_master(master):
         raise ValueError('Choose a verified original 32 KiB Harmony master at one sample per scanline.')
     settings = dict(info['settings'], display_mode='scope96', dual_volume=True, master_scope=True,
                     channel_scopes=False, spectrum=False)
+    if settings.get('normalize_mod'):
+        from .openmpt_output import at_playback_rate
+        view = at_playback_rate(replace(master, report=dict(info, settings=settings)), SAMPLES_PER_FRAME)
+        info = dict(info, normalization=view.report['normalization'])
+        master = replace(master, report=info)
+    elif info.get('normalization'):
+        info = dict(info, normalization=None)
+        master = replace(master, report=info)
     transport = transport_image(settings)
     if not 8<=info.get('event_bytes',0)<=ROM_BYTES-EVENTS:
         raise ValueError('Invalid original tracker score length.')
@@ -195,7 +205,7 @@ def convert_master(master):
     # Retain tracker playback metadata used for reopening and independent
     # audio rendering. Prior-generation quality/timing scores describe the
     # 1x audio and cannot serve as measurements of this binary.
-    keys = ('title','source_sha256','frames','duration','event_bytes','event_format','event_codec_info',
+    keys = ('normalization','title','source_sha256','frames','duration','event_bytes','event_format','event_codec_info',
             'event_approximation','joint_event_schedule','playback_loop','stopped_by_f00','auto_fit_changes',
             'led_filter','filter_events','sample_analysis','samples','interpolation_factors','warnings')
     report = {k:info[k] for k in keys if k in info}

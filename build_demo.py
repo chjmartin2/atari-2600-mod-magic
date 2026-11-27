@@ -322,6 +322,8 @@ def mixer(tracker=None, channel_scopes=True, master_scope=True):
         b("voice", NE)
     label("mixed")
     lit(5, STATE)
+    from modmagic.normalization import emit
+    emit(t, getattr(tracker,"normalization",None))
     asr(0, 6, 10)
     add(0, 8)
     cmp(0, 0)

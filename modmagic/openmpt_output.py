@@ -26,7 +26,13 @@ def at_playback_rate(bank, samples_per_frame=None, *, physical_encore=False):
                 led_filter_coefficients=coefficients_at_hz(count*FPS))
     if physical_encore:
         info.update(settings=dict(info['settings'], output_dither=False, dual_volume=True), led_filter=False)
-    return replace(bank, report=info)
+    if not info['settings'].get('normalize_mod'):
+        info.pop('normalization', None)
+    view = replace(bank, report=info)
+    if info['settings'].get('normalize_mod'):
+        from .normalization import parameters
+        info['normalization'] = parameters(view)
+    return view
 
 
 def record_cartridge(bank, renderer=None, *, samples_per_frame=None, physical_encore=False):

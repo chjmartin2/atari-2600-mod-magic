@@ -506,7 +506,11 @@ void music_block(uint8_t *dest, unsigned count) {
 #endif
         }
         for (unsigned i = 0; i < span; ++i) {
-            int level = (mix[i] >> 9) + 16;
+            int output = mix[i];
+#ifdef NORMALIZE_GAIN
+            output = (output * NORMALIZE_GAIN + NORMALIZE_BIAS) >> NORMALIZE_SHIFT;
+#endif
+            int level = (output >> 9) + 16;
             dest[i] = (uint8_t)(level < 0 ? 0 : level > 30 ? 30 : level);
 #ifdef GRID_VISUAL_PRECISION
             /* The original five DAC bits remain in bits 0..4. Keep the

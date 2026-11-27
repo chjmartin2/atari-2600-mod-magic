@@ -122,12 +122,14 @@ class _NativeRenderer:
         samples=np.concatenate([p.pcm for p in result.prepared]).astype(np.int16,copy=False)
         pointers=(self.points.ctypes.data,self.gains.ctypes.data,samples.ctypes.data,self.filter.ctypes.data)
         kernel=_pcm8_kernel()
-        if kernel is None or raw_mix:
+        if kernel is None or raw_mix or result.report.get('normalization'):
             raw=np.empty(count,np.int32)
             self.dll.research_render(*pointers,count,self.filter_end,*coefficients,
                                      None,None,raw.ctypes.data,int(dither))
             if raw_mix:
                 return raw
+            from .normalization import apply
+            raw=apply(raw,result.report.get("normalization"))
             levels=np.empty(count,np.int16)
             clipped=dac.render_levels(raw,dither,levels)
             output=(levels*dac.pcm8_step).astype(np.int8)
