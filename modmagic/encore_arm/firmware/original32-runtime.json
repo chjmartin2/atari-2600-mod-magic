@@ -1,0 +1,38 @@
+{
+  "sha256": "25fa57d7fbfd62f56fe39484ea21bb579503e0f12bb8a36eadcd6c22ac65bbdd",
+  "segments": [
+    [
+      2048,
+      196
+    ],
+    [
+      3192,
+      122
+    ],
+    [
+      3832,
+      2044
+    ],
+    [
+      6144,
+      8
+    ]
+  ],
+  "symbols": {
+    "encore_colors": 2144,
+    "level_height": 2212,
+    "hsd_checkpoint": 5357,
+    "original_open_pointer": 5864,
+    "original_block_pointer": 5868,
+    "original_slice_ticks": 5872,
+    "produced": 1073743900,
+    "ticks": 1073743904,
+    "line_no": 1073743908,
+    "played": 1073743912,
+    "active": 1073743916,
+    "underflows": 1073744944,
+    "draw_stripes": 1073744948,
+    "shown_scope": 1073746360,
+    "scope_field": 1073746370
+  }
+}

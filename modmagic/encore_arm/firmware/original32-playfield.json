@@ -1,0 +1,32 @@
+{
+  "sha256": "17a1377ef21e8bda6e084d3ef6b7a6628c30d6b07d3198def7a7a430dcc8892f",
+  "segments": [
+    [
+      2048,
+      674
+    ],
+    [
+      3584,
+      1456
+    ],
+    [
+      6144,
+      8
+    ]
+  ],
+  "symbols": {
+    "pf_controls": 2048,
+    "pf_span": 2050,
+    "pf_palette": 2690,
+    "hsd_checkpoint": 4465,
+    "original_open_pointer": 4684,
+    "original_block_pointer": 4688,
+    "original_slice_ticks": 4692,
+    "produced": 1073743900,
+    "ticks": 1073743904,
+    "line_no": 1073743908,
+    "played": 1073743912,
+    "active": 1073743916,
+    "underflows": 1073744944
+  }
+}
