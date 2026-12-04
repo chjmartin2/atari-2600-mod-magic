@@ -299,13 +299,16 @@ class StudioTargetTest(unittest.TestCase):
     def test_audition_controls_follow_the_prepared_audio_and_cartridge(self):
         a = self.app
         ui = a.studio
-        for button in (ui.convert, ui.export, ui.atari_audio, ui.emulator):
+        for button in (ui.convert, ui.export, ui.atari_audio):
             self.assertTrue(button.instate(['disabled']))
+        with patch('modmagic.gui.messagebox.showinfo') as notice:
+            ui.emulator.invoke()
+            self.assertIn('click Convert', notice.call_args.args[1])
         a.loaded((self.song, self.timeline))
         self.assertTrue(ui.convert.instate(['!disabled']))
         self.assertTrue(ui.export.instate(['!disabled']))
         self.assertTrue(ui.atari_audio.instate(['disabled']))
-        self.assertTrue(ui.emulator.instate(['disabled']))
+        self.assertTrue(ui.emulator.instate(['!disabled']))
         a.output_pcm = np.zeros(8, dtype=np.int16)
         a.output_path = Path('audition.bin')
         ui.update()
@@ -313,7 +316,7 @@ class StudioTargetTest(unittest.TestCase):
         self.assertTrue(ui.emulator.instate(['!disabled']))
         a.cartridge_target.set('encore-arm')
         self.assertTrue(ui.atari_audio.instate(['disabled']))
-        self.assertTrue(ui.emulator.instate(['disabled']))
+        self.assertTrue(ui.emulator.instate(['!disabled']))
         a.player_preview_path = Path('audition.CU')
         a.player_report = {'preview_audio': 'audition.CU.wav'}
         ui.update()

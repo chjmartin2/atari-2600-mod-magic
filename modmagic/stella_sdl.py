@@ -14,16 +14,21 @@ class AudioSpec(ct.Structure):
     ]
 
 
-def _load_sdl():
+def sdl_path(stella=None):
     override = os.environ.get("SDL2_PATH")
     roots = [os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)")]
-    paths = ([Path(override)] if override else
-             [Path(__file__).with_name("SDL2.dll")] +
-             [Path(root) / "Stella" / "SDL2.dll" for root in roots if root])
+    paths = ([stella.with_name("SDL2.dll")] if stella and stella.is_file() else [])
+    paths.extend([Path(override)] if override else [])
+    paths.append(Path(__file__).with_name("SDL2.dll"))
+    paths.extend(Path(root) / "Stella" / "SDL2.dll" for root in roots if root)
     for path in paths:
         if path.is_file():
-            return ct.CDLL(str(path.resolve()))
+            return path.resolve()
     raise OSError("Could not locate Stella's SDL2.dll. Set SDL2_PATH to its full path.")
+
+
+def _load_sdl():
+    return ct.CDLL(str(sdl_path()))
 
 
 def _configure(sdl):

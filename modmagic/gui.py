@@ -2,7 +2,7 @@
 from .storage import exports_directory
 from pathlib import Path
 from dataclasses import asdict, replace
-import json, math, queue, shutil, subprocess, tempfile, threading, time
+import json, math, os, queue, shutil, subprocess, tempfile, threading, time, webbrowser
 from .status_layout import reserve_lines
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
@@ -1592,9 +1592,10 @@ class App(tk.Tk):
     def preview_stella(self):
         player = getattr(self,'player_preview_path',None)
         rom = player or self.output_path
-        if not rom: self.status.set('Convert first, then preview the resulting ROM.'); return
+        if not rom:
+            messagebox.showinfo('Preview in Stella', 'Open a MOD and click Convert. When the cartridge is ready, click Preview in Stella. You can preview before exporting.', parent=self)
+            return
         executable=Path(self.stella.get())
-        if not player and not executable.is_file(): messagebox.showerror('Stella','Choose the Stella executable on the Advanced tab.'); return
         from .stella_play import playback_command
         try:
             for old in self.stella_previews:
@@ -1614,10 +1615,77 @@ class App(tk.Tk):
                         shutil.copyfile(rom.with_name(name),directory/name)
                 rom=directory/rom.name
             args = playback_command(executable, rom, {} if player else self.result.report, Path(self.temp.name)/'stella')
-            self.stella_previews.append(subprocess.Popen(args, cwd=ROOT))
+            env=os.environ.copy()
+            if args[1:3]==['-m','modmagic.stella_original']:
+                from .stella_sdl import sdl_path
+                try:
+                    env['SDL2_PATH']=str(sdl_path(executable))
+                except OSError:
+                    self.stella_setup('The built-in cartridge player needs SDL2.dll from the 64-bit Windows Stella installation to open its video and audio window.')
+                    return
+            elif not executable.is_file():
+                self.stella_setup('This cartridge opens in desktop Stella. MOD Magic could not find Stella.exe at the location shown on the Advanced tab.')
+                return
+            with tempfile.NamedTemporaryFile(dir=self.temp.name, suffix='.log', delete=False) as log:
+                log_path=Path(log.name)
+                process=subprocess.Popen(args, cwd=ROOT, env=env, stderr=log)
+            self.stella_previews.append(process)
+            self.status.set('Opening cartridge in Stella…')
+            self.after(350,self.watch_stella,process,log_path)
         except subprocess.TimeoutExpired:
             self.status.set('The previous Stella preview is still closing. Try playback again in a moment.')
         except (OSError,ValueError) as e: messagebox.showerror('Stella launch',f'{e}\n\n{rom}')
+
+    def stella_setup(self, reason):
+        dialog=tk.Toplevel(self)
+        dialog.title('Set up Stella preview')
+        dialog.transient(self)
+        frame=ttk.Frame(dialog,padding=18)
+        frame.pack()
+        instructions=('Install the 64-bit Windows edition of Stella, then click Preview in Stella again. '
+                      'For Windows Sandbox, install Stella inside the sandbox. '
+                      'If Stella is already installed in another folder, choose its executable below.')
+        ttk.Label(frame,text=reason+'\n\n'+instructions,wraplength=440,justify='left').pack(anchor='w',pady=(0,16))
+        row=ttk.Frame(frame)
+        row.pack(fill='x')
+        def browse():
+            path=filedialog.askopenfilename(parent=dialog,title='Choose Stella.exe',filetypes=[('Stella executable','Stella.exe')])
+            if path:
+                self.stella.set(path)
+                dialog.destroy()
+                self.after_idle(self.preview_stella)
+        ttk.Button(row,text='Stella downloads',command=lambda:webbrowser.open('https://stella-emu.github.io/downloads.html')).pack(side='left')
+        ttk.Button(row,text='Choose Stella.exe…',command=browse).pack(side='left',padx=6)
+        ttk.Button(row,text='Close',command=dialog.destroy).pack(side='right')
+        dialog.grab_set()
+        self.status.set('Stella preview needs setup.')
+
+    def watch_stella(self,process,log_path):
+        if process not in self.stella_previews:
+            if process.poll() is not None:
+                log_path.unlink(missing_ok=True)
+            return
+        code=process.poll()
+        if code is None:
+            self.after(700,self.watch_stella,process,log_path)
+            return
+        self.stella_previews.remove(process)
+        try:
+            if code:
+                with log_path.open('rb') as log:
+                    log.seek(max(0,log_path.stat().st_size-1800))
+                    reason=log.read().decode(errors='replace').strip()
+                reason=reason or f'Stella exited with code {code}.'
+                if 'Open the audio output' in reason:
+                    reason+='\n\nEnable a Windows audio output device, then try preview again.'
+                elif 'SDL2.dll' in reason or 'WinError 193' in reason:
+                    reason+='\n\nInstall the 64-bit Windows edition of Stella and choose its Stella.exe on the Advanced tab.'
+                self.status.set('Stella preview failed.')
+                messagebox.showerror('Stella preview failed',reason,parent=self)
+            elif self.status.get()=='Opening cartridge in Stella…':
+                self.status.set('Stella preview closed.')
+        finally:
+            log_path.unlink(missing_ok=True)
 
     def save_project(self):
         if not self.mod: return

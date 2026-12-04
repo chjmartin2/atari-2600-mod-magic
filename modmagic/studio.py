@@ -364,7 +364,7 @@ class Studio:
         self.export.grid(row=0, column=1, sticky='nsew', padx=(3, 0))
         self.emulator = ttk.Button(build, text='Preview in Stella', command=a.preview_stella)
         self.emulator.pack(fill='x', padx=16, pady=(0, 13))
-        self._buttons.extend(((self.convert, 'song'), (self.export, 'song'), (self.emulator, 'image')))
+        self._buttons.extend(((self.convert, 'song'), (self.export, 'song'), (self.emulator, 'preview')))
         data = panel(right)
         data.grid(row=2, column=0, sticky='ew', pady=(12, 0))
         card_heading(data, 'ROM usage')
@@ -723,7 +723,7 @@ class Studio:
         availability = {
             'song': a.mod is not None,
             'audio': bool(a.player_report.get('preview_audio')) if a.player_preview_path else a.output_pcm is not None,
-            'image': bool(a.player_preview_path or a.output_path),
+            'preview': True,
         }
         for btn, kind in self._buttons:
             btn.state(['!disabled'] if availability[kind] and not a.busy else ['disabled'])

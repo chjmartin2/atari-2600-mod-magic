@@ -1,12 +1,44 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import Mock, patch
 
 from modmagic.original_2x_transport import transport_image
 from modmagic.stella_play import original_2x_file, playback_command
 
 
 class StellaLaunchTests(unittest.TestCase):
+    def test_missing_sdl_opens_setup_for_an_encore_preview(self):
+        from modmagic.gui import App
+        with TemporaryDirectory() as folder:
+            app = Mock()
+            app.player_preview_path = Path(folder)/'SONG.CU'
+            app.stella.get.return_value = str(Path(folder)/'Stella.exe')
+            app.stella_previews = []
+            app.stella_media = app.pending_export = None
+            app.temp.name = folder
+            command = ['pythonw', '-m', 'modmagic.stella_original', str(app.player_preview_path)]
+            with patch('modmagic.stella_play.playback_command',return_value=command), \
+                    patch('modmagic.stella_sdl.sdl_path',side_effect=OSError), \
+                    patch('modmagic.gui.subprocess.Popen') as launch:
+                App.preview_stella(app)
+            self.assertIn('SDL2.dll',app.stella_setup.call_args.args[0])
+            launch.assert_not_called()
+
+    def test_preview_process_failure_reaches_the_gui(self):
+        from modmagic.gui import App
+        with TemporaryDirectory() as folder:
+            log = Path(folder)/'preview.log'
+            log.write_bytes(b'Open the audio output: device unavailable')
+            process, app = Mock(), Mock()
+            process.poll.return_value = 1
+            app.stella_previews = [process]
+            with patch('modmagic.gui.messagebox.showerror') as error:
+                App.watch_stella(app,process,log)
+            self.assertIn('device unavailable',error.call_args.args[1])
+            self.assertIn('Windows audio output',error.call_args.args[1])
+            self.assertFalse(log.exists())
+
     def test_encore_cu_mounts_only_its_matching_bank(self):
         import hashlib
         import json
