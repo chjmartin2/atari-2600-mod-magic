@@ -10,7 +10,7 @@ import wave
 import numpy as np
 import soxr
 
-from .original_playback import run_decoder
+from .original_playback import bundled_decoder, render_openmpt_raw, run_decoder
 from .progress import report
 
 RATE = 48000
@@ -111,12 +111,13 @@ def _publish(path, cache, key, wav_hash):
 
 def _generated_reference(source, source_hash, duration, settings, progress):
     ffmpeg = shutil.which('ffmpeg')
-    if not ffmpeg:
-        raise ValueError('Rendering an OpenMPT reference needs FFmpeg with libopenmpt.')
+    decoder = ffmpeg or bundled_decoder()
+    if not decoder:
+        raise ValueError('Rendering an OpenMPT reference needs the bundled decoder or FFmpeg with libopenmpt.')
     cache = _cache_root()
     key = None
     try:
-        key = _render_key(ffmpeg, source_hash, duration, progress)
+        key = _render_key(decoder, source_hash, duration, progress)
         for entry in cache.glob(f'{key}.*.wav'):
             match = _CACHE_NAME.fullmatch(entry.name)
             if not match:
@@ -136,9 +137,12 @@ def _generated_reference(source, source_hash, duration, settings, progress):
         raw = Path(scratch) / 'mix192.s16'
         # -sample_rate before -i controls libopenmpt itself; -ar alone would
         # render voices at the demuxer default then resample that mix.
-        run_decoder([ffmpeg,'-nostdin','-v','error','-y','-f','libopenmpt',
+        if ffmpeg:
+            run_decoder([ffmpeg,'-nostdin','-v','error','-y','-f','libopenmpt',
                      '-sample_rate','192000','-layout','stereo','-i',str(source),
                      '-t',str(duration),'-c:a','pcm_s16le','-f','s16le',str(raw)],progress)
+        else:
+            render_openmpt_raw(decoder, source, duration, 192000, 2, raw, progress)
         _downsample(raw, path, progress)
         wav_hash = _file_hash(path, progress, 'Checking rendered OpenMPT reference')
         if settings.reference_wav_sha256 and wav_hash != settings.reference_wav_sha256:
@@ -166,7 +170,7 @@ def load_reference(mod, timeline, settings, progress=None):
         samples = _load(path, settings.start, settings.end, progress)
         cache_hit = False
     else:
-        method = _RENDER_METHOD
+        method = _RENDER_METHOD if shutil.which('ffmpeg') else _RENDER_METHOD.replace('FFmpeg/', 'openmpt123/')
         samples, wav_hash, cache_hit = _generated_reference(source, source_hash, timeline.duration, settings, progress)
     proof = dict(source_mod_sha256=source_hash, wav_sha256=wav_hash, method=method,
                  cache_hit=cache_hit,

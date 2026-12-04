@@ -11,8 +11,8 @@ import numpy as np
 from .progress import report
 
 
-def run_decoder(command, progress):
-    with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+def run_decoder(command, progress, *, stdout=subprocess.DEVNULL):
+    with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=stdout,
                           stderr=subprocess.PIPE,
                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)) as child:
         deadline = time.monotonic() + 600
@@ -30,13 +30,35 @@ def run_decoder(command, progress):
                 child.kill()
                 child.communicate()
         if child.returncode:
-            raise ValueError(stderr.decode(errors='replace')[-1500:] or f'FFmpeg exited with code {child.returncode}.')
+            raise ValueError(stderr.decode(errors='replace')[-1500:] or f'{Path(command[0]).name} exited with code {child.returncode}.')
+
+
+def bundled_decoder():
+    path = Path(__file__).resolve().parents[1] / 'native/openmpt123/openmpt123.exe'
+    return path if path.is_file() else None
+
+
+def render_openmpt_raw(decoder, source, duration, rate, channels, path, progress):
+    command = [str(decoder), '--batch', '--quiet', '--stdout', '--no-float', '--dither', '0',
+               '--samplerate', str(rate), '--channels', str(channels), '--end-time',
+               str(duration), '--', str(Path(source).resolve())]
+    with path.open('wb') as out:
+        run_decoder(command, progress, stdout=out)
+        # openmpt123 finishes its current audio block at the requested endpoint.
+        if out.tell() > round(duration * rate) * channels * 2:
+            out.truncate(round(duration * rate) * channels * 2)
 
 
 def decode_original(source, duration, tempdir, *, progress=None):
     ffmpeg = shutil.which('ffmpeg')
     if not ffmpeg:
-        raise ValueError('Original playback needs FFmpeg with libopenmpt on PATH.')
+        decoder = bundled_decoder()
+        if decoder is None:
+            raise ValueError('Original playback needs the bundled OpenMPT decoder or FFmpeg with libopenmpt.')
+        with tempfile.TemporaryDirectory(prefix='decode-', dir=tempdir) as scratch:
+            raw = Path(scratch) / 'original.s16'
+            render_openmpt_raw(decoder, source, duration, 44100, 1, raw, progress)
+            return np.fromfile(raw, dtype='<i2')
     report(progress, None, 'Starting original MOD decoder')
     with tempfile.TemporaryDirectory(prefix='decode-', dir=tempdir) as scratch:
         path = Path(scratch) / 'original.wav'

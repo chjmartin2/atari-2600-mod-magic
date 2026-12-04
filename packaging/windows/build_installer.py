@@ -14,6 +14,8 @@ def main():
     parser.add_argument("--python-home", required=True, type=Path)
     parser.add_argument("--site-packages", required=True, type=Path)
     parser.add_argument("--makensis", required=True, type=Path)
+    parser.add_argument("--vc-crt", required=True, type=Path,
+                        help="Visual Studio Redist x64/Microsoft.VC143.CRT directory")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     expected = {"numpy": "2.5.4", "pillow": "13.0.0", "soxr": "1.1.0", "ziglang": "0.14.1"}
@@ -39,6 +41,11 @@ def main():
         runtime = stage / "runtime"
         ignore = shutil.ignore_patterns("__pycache__", "*.pyc")
         shutil.copytree(args.python_home, runtime, ignore=ignore)
+        for required in ("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"):
+            if not (args.vc_crt / required).is_file():
+                raise ValueError(f"Missing x64 redistributable CRT file: {required}")
+        for dll in args.vc_crt.glob("*.dll"):
+            shutil.copy2(dll, runtime / dll.name)
         site = runtime / "Lib/site-packages"
         for name, version in expected.items():
             dist = installed[name]
