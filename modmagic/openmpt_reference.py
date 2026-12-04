@@ -81,6 +81,8 @@ def _render_key(ffmpeg, source_hash, duration, progress):
                  for p in sorted(executable.parent.glob('*.dll'))]
     recipe = (_RENDER_METHOD, 'HQ', soxr.__version__, soxr.__libsoxr_version__,
               str(executable), binary_hash, libraries, source_hash, duration)
+    if executable.name.lower() == 'openmpt123.exe':
+        recipe += ('pcm16-wave-file-v1',)
     return sha256(repr(recipe).encode()).hexdigest()
 
 

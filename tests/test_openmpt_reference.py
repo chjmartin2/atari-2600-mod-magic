@@ -1,6 +1,7 @@
 from dataclasses import replace
 from hashlib import sha256
 import os
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -15,6 +16,26 @@ from modmagic.openmpt_reference import load_reference
 
 
 class ReferenceTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == 'nt', 'Bundled Windows OpenMPT renderer')
+    def test_offline_demo_preview_matches_decoder_wav_samples(self):
+        from modmagic.original_playback import bundled_decoder, render_openmpt_raw
+        source = Path(__file__).resolve().parents[1] / 'examples/Mod-Magic-Demo.mod'
+        decoder = bundled_decoder()
+        with TemporaryDirectory() as td:
+            folder = Path(td)
+            for rate, channels in ((192000, 2), (44100, 1)):
+                with self.subTest(rate=rate):
+                    raw = folder/'preview.s16'
+                    reference = folder/f'{rate}.wav'
+                    render_openmpt_raw(decoder, source, .25, rate, channels, raw, None)
+                    subprocess.run([decoder, '--batch', '--quiet', '--no-float', '--dither', '0',
+                                    '--samplerate', str(rate), '--channels', str(channels),
+                                    '--end-time', '.25', '-o', reference, '--', source], check=True)
+                    with wave.open(str(reference)) as wav:
+                        expected = wav.readframes(rate//4)
+                    self.assertTrue(any(expected))
+                    self.assertEqual(raw.read_bytes(), expected)
+
     @staticmethod
     def write_wav(path, input_values, rate=48000):
         with wave.open(str(path),'wb') as wav:

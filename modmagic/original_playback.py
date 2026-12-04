@@ -11,8 +11,8 @@ import numpy as np
 from .progress import report
 
 
-def run_decoder(command, progress, *, stdout=subprocess.DEVNULL):
-    with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=stdout,
+def run_decoder(command, progress):
+    with subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                           stderr=subprocess.PIPE,
                           creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0)) as child:
         deadline = time.monotonic() + 600
@@ -39,14 +39,25 @@ def bundled_decoder():
 
 
 def render_openmpt_raw(decoder, source, duration, rate, channels, path, progress):
-    command = [str(decoder), '--batch', '--quiet', '--stdout', '--no-float', '--dither', '0',
-               '--samplerate', str(rate), '--channels', str(channels), '--end-time',
-               str(duration), '--', str(Path(source).resolve())]
-    with path.open('wb') as out:
-        run_decoder(command, progress, stdout=out)
-        # openmpt123 finishes its current audio block at the requested endpoint.
-        if out.tell() > round(duration * rate) * channels * 2:
-            out.truncate(round(duration * rate) * channels * 2)
+    # Windows openmpt123 can transcode stdout as text. Its WAV writer preserves PCM.
+    with tempfile.TemporaryDirectory(dir=path.parent) as scratch:
+        wav = Path(scratch) / 'source.wav'
+        run_decoder([str(decoder), '--batch', '--quiet', '--no-float', '--dither', '0',
+                     '--samplerate', str(rate), '--channels', str(channels), '--end-time',
+                     str(duration), '-o', str(wav.resolve()), '--', str(Path(source).resolve())], progress)
+        with wave.open(str(wav), 'rb') as reader, path.open('wb') as out:
+            if reader.getparams()[:3] != (channels, 2, rate):
+                raise ValueError('OpenMPT returned an unexpected source WAV format.')
+            # The decoder completes the current block at the requested endpoint.
+            remaining = min(reader.getnframes(), round(duration * rate))
+            while remaining:
+                report(progress, None, 'Loading OpenMPT audio')
+                frames = min(remaining, 262144)
+                data = reader.readframes(frames)
+                if len(data) != frames * channels * 2:
+                    raise ValueError('OpenMPT returned an incomplete source WAV.')
+                out.write(data)
+                remaining -= frames
 
 
 def decode_original(source, duration, tempdir, *, progress=None):
