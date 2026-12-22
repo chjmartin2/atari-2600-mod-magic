@@ -15,6 +15,30 @@ from modmagic.presets import scope96
 from modmagic.studio import RATE_LABELS, TARGETS, channel_levels
 
 
+class SampleScoreTest(unittest.TestCase):
+    def test_short_note_between_decimation_points_keeps_its_packet(self):
+        from modmagic.encore_arm.score_bank import prepare
+        sample=SimpleNamespace(pcm=np.arange(128,dtype=np.int8))
+        weights=np.zeros(128)
+        weights[5]=64
+        _,_,_,maps,chunks=prepare(SimpleNamespace(samples=[sample]),[],[weights],[4])
+        self.assertEqual(len(chunks),1)
+        self.assertEqual(maps[1][0],0)
+
+    def test_instrument_change_always_sends_a_new_address(self):
+        from modmagic.encore_arm.score_bank import assemble
+        events=[(0,0,1,32,0,65536),(8,0,2,32,0,65536)]
+        stream,_,addresses,count=assemble(events,[1,1,1],[None,np.array([0]),np.array([128])])
+        self.assertEqual(count,2)
+        self.assertEqual(addresses,[0,512])
+        self.assertTrue(stream[4] & 8)
+
+    def test_unmapped_instrument_fails_instead_of_silently_muting(self):
+        from modmagic.encore_arm.score_bank import assemble
+        with self.assertRaisesRegex(ValueError,'Instrument 1'):
+            assemble([(0,0,1,12,0,65536)],[1,1],[None,np.array([-1])])
+
+
 class ChannelEnvelopeTest(unittest.TestCase):
     def test_five_scopes_have_four_separate_channel_panes_and_a_full_width_mix(self):
         from modmagic.review_playfield import preview
@@ -264,10 +288,33 @@ class StudioTargetTest(unittest.TestCase):
         self.assertEqual(a.settings(), original)
         self.assertEqual(tuple(a.display_mode_box.cget('values')), tuple(DISPLAY_MODES))
 
+    def test_sample_score_routes_new_full_song_and_preserves_manual_changes(self):
+        a=self.app
+        a.loaded((self.song,self.timeline))
+        a.cartridge_target.set('encore-arm')
+        a.select_rate(2)
+        a.studio.update()
+        self.assertEqual(a.sample_score_reason(),'')
+        self.assertTrue(a.sample_score.get())
+        self.assertTrue(a.studio.effort_box.instate(['readonly','!disabled']))
+        a.trace_depth.set('Deep')
+        with patch.object(a,'work') as work, patch('modmagic.encore_arm.sample_score.compile_score') as compile_score:
+            a.convert_selected()
+            work.call_args.args[1](None)
+            self.assertEqual(compile_score.call_args.kwargs['recipe'],a.active_visual_recipe())
+            self.assertTrue(compile_score.call_args.kwargs['content_named_bank'])
+            self.assertEqual(compile_score.call_args.kwargs['depth'],2)
+        a.options[0].mute=True
+        self.assertIn('instrument',a.sample_score_reason())
+        a.options[0].mute=False
+        a.start.set(1)
+        self.assertIn('excerpt',a.sample_score_reason())
+
     def test_live_physical_export_map_finishes_on_the_current_winner(self):
         from modmagic.openmpt_trace import OpenMPTTrace
         a=self.app
         a.loaded((self.song,self.timeline))
+        a.sample_score.set(False)
         def run_now(label,build,done,**kwargs):
             done(build(lambda *_:None))
         for target,tool,extension in [('harmony','modmagic.harmony2x_export.stage_player','.BIN'),

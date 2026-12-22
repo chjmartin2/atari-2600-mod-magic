@@ -33,7 +33,7 @@ class Scope96PresetTests(unittest.TestCase):
     def test_gui_default_preset_and_normal_export(self):
         app = App(); app.withdraw()
         self.addCleanup(app.close)
-        self.assertEqual(app.settings(),replace(scope96(),auto_fit=False,output_dither=True,
+        self.assertEqual(app.settings(),replace(scope96(),auto_fit=False,output_dither=True,normalize_mod=True,
                                                       trace_depth=1,reference_mode='openmpt48'))
         # Compare the kernels with identical instrument data and no sample refitting.
         app.select_rate(1)

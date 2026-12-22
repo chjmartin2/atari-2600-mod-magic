@@ -115,7 +115,7 @@ class ConverterControlsTests(unittest.TestCase):
         app.end.set(.3)
         def now(_,build,done,**kwargs):
             done(build(lambda *args:None))
-        with TemporaryDirectory() as folder, patch('modmagic.gui.ROOT',Path(folder)),patch.object(app,'work',side_effect=now):
+        with TemporaryDirectory() as folder, patch('modmagic.gui.exports_directory',return_value=Path(folder)/'exports'),patch.object(app,'work',side_effect=now):
             app.studio.convert.invoke()
             stage=app.pending_export
             self.assertEqual(stage.staged,app.output_path)

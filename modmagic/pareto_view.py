@@ -410,7 +410,7 @@ class ParetoView:
         family = "Consolas" if mono else "Segoe UI"
         return tk.Label(
             parent,
-            text=text,
+            text=text or " ",
             anchor="w",
             bg=bg,
             fg=color,
@@ -557,7 +557,7 @@ class ParetoView:
             available = sidebar.winfo_height() - 7
             if available <= 0:
                 return
-            chart_min = min(220, round(available * 2 / 3))
+            chart_min = min(200, round(available * 2 / 3))
             natural = detail.winfo_reqheight()
             height = min(natural, max(1, available - chart_min))
             if int(viewport.cget("height")) != height:
@@ -576,11 +576,11 @@ class ParetoView:
                 label.configure(wraplength=max(1, event.width - 32))
 
         self.count_label = self._text(detail, color=MINT, size=13, bold=True, bg=PANEL)
-        self.count_label.grid(row=2, column=0, sticky="w", padx=14, pady=(6, 0))
+        self.count_label.grid(row=2, column=0, sticky="w", padx=14, pady=(3, 0))
         self.distinct_label = self._text(detail, color=MUTED, size=9, bg=PANEL)
         self.distinct_label.grid(row=3, column=0, sticky="w", padx=14)
         self._text(detail, "MEASUREMENT", size=9, bold=True, mono=True, color=MUTED, bg=PANEL).grid(
-            row=4, column=0, sticky="w", padx=14, pady=(6, 1)
+            row=4, column=0, sticky="w", padx=14, pady=(3, 1)
         )
         self.pick_combo = ttk.Combobox(
             detail,
@@ -625,7 +625,7 @@ class ParetoView:
             detail, size=9, bg=PANEL, color=MUTED, mono=True, wraplength=218, justify="left"
         )
         reserve_lines(self.bytes_label)
-        self.bytes_label.grid(row=13, column=0, sticky="w", padx=14, pady=(5, 6))
+        self.bytes_label.grid(row=13, column=0, sticky="w", padx=14, pady=(3, 3))
         sidebar.bind("<Configure>", size_detail)
         detail.bind("<Configure>", size_detail)
         viewport.bind("<Configure>", size_fields)

@@ -1,4 +1,4 @@
-# Atari 2600 MOD Magic 1.0
+# Atari 2600 MOD Magic 1.1
 
 MOD Magic converts four-channel Amiga MOD arrangements into playable NTSC Atari 2600 cartridges. Choose a playback rate, design the display in Visualization Studio, fit the song, and audition the exported cartridge in Stella.
 
@@ -8,6 +8,18 @@ MOD Magic converts four-channel Amiga MOD arrangements into playable NTSC Atari 
 | Harmony Encore ARM | A CU player and its matching BIN sample bank, with up to 512 KiB of bank storage | 7.85, 15.7, or 31.4 kHz |
 
 **Normalize MOD** on the Encode tab is enabled for new Studio projects. The encoder measures the fitted four-channel mix over the selected song range and maps its waveform peaks to the cartridge DAC before quantization. The saved project retains the switch. The source MOD stays available at its original level.
+
+## Encore Sample Score
+
+Open a four-channel MOD, select **Harmony Encore ARM player** and **31.4 kHz**, choose a display in Visualization Studio and click **Convert**. New projects use Sample Score for eligible full songs. Older projects retain the standard tracker until you select **Use Sample Score when available**. The Encode tab explains when an excerpt, manual instrument or gain changes, custom scoring, or a display with precomputed cues requires the standard tracker. Turn the checkbox off to use standard search for any song.
+
+For Sample Score, **Quick** keeps the original half-rate fit. **Balanced** (default), **Deep** and **Exhaustive paths** try instrument rates in quarter, eighth and sixteenth steps, respectively, in addition to the Quick rates. They compare up to 2, 5 and 10 alternative banks. If all referenced instruments already fit at full rate, no extra search is needed. The command-line option is `--effort quick|balanced|deep|exhaustive`.
+
+The search measures decoded packet error and changes in waveform slope, then allocates 64-byte packets across the instruments. It checks the exact packed score size and compares complete mixes at the original fit's gain against a common normalized OpenMPT reference. A replacement must improve waveform RMS, mean absolute error, local level, worst instrument spectral error or Zimtohrli distance without worsening any of the other four. An exact tie can save bytes. Instrument presence and attack and sustain checks can veto the change. The build report records the trials and final selection under `optimization`. A failed cartridge layout retries the original fit. This bounded search samples combinations and does not guarantee a global minimum for the final mix.
+
+Use **Export .CU** and copy the player and its matching eight-character BIN bank together. Keep the JSON beside them for Stella preview. The command line uses Spectrum by default and accepts a player stem of up to eight letters, digits or underscores. Run `python -m modmagic.encore_arm.sample_score song.mod --output SONG.CU`.
+
+The compiler measures sample position, playback rate and gain in four isolated OpenMPT voices. The cartridge plays packed instrument samples and mixes those four voices live. It stores the sample regions needed by the score and caches frequently read pages in player flash. The build checks staged and direct-SD timing in the bundled Windows Stella core before publishing the cartridge. The WAV sidecar models the packed commands, integer interpolation and output levels on the host. Stella Preview runs the actual cartridge.
 
 ## Run on Windows
 
@@ -35,6 +47,8 @@ At 31.4 kHz the player produces two samples per NTSC scanline. At 15.7 kHz it pr
 The source release contains the converter, the native timing and scoring libraries with their source, the Studio test MOD, and the authorized 90 KB Carol of the Bells example. Production footage and the external music library are separate.
 
 ## Development
+
+[Low Fidelity Distance Scoring](docs/low-fidelity-distance-scoring/references/method.md) is the audio selection method developed here as the “Atari formula.” It compares five errors and checks whether an encode loses a musical part. The [Codex skill](docs/low-fidelity-distance-scoring/SKILL.md) includes a runnable comparison and the rules used across projects.
 
 To test Encore exports without the Stella timing core, launch `Run-Converter-Standalone-Timing.cmd`. At 31.4 kHz the direct-SD placement replay estimates the minimum audio reserve for nominal and slower sector reads. Recognized gallery kernels also get a static DAC cadence check. The ARM callback execution margin and lower-rate playback remain unverified in standalone mode. Model predictions appear in the export report. To inspect an existing cartridge and its recorded placement estimates, run `python -m modmagic.encore_arm.preflight "path/to/export.json"` beside the matching CU and BIN files.
 

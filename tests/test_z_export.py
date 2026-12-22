@@ -171,7 +171,9 @@ class StandardZExportTests(unittest.TestCase):
             next(button for button in buttons(app) if button.cget('text')=='Quick build').invoke()
             previous_path = app.output_path
             previous_bytes = previous_path.read_bytes()
-            next(button for button in buttons(app) if button.cget('text')=='Export .BIN').invoke()
+            with patch.object(app, 'choose_export_destination',
+                              side_effect=lambda path: Path(tmp)/path.name):
+                next(button for button in buttons(app) if button.cget('text')=='Export .BIN').invoke()
             default_path = app.output_path
             default_bytes = default_path.read_bytes()
             self.assertTrue(default_path.name.endswith('-Harmony-Dual.bin'))

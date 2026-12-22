@@ -122,6 +122,7 @@ class App(tk.Tk):
         self.dual_volume=tk.BooleanVar(value=defaults.dual_volume)
         self.zimtohrli_dtw=tk.BooleanVar(value=False)
         self.reference_mode=tk.StringVar(value='openmpt48')
+        self.sample_score=tk.BooleanVar(value=True)
         self.workflow_choice=tk.StringVar(value=WORKFLOWS[0])
         self.use_saved_cartridge=tk.BooleanVar(value=True)
         self.compare_grain_scores=tk.BooleanVar(value=False)
@@ -155,7 +156,7 @@ class App(tk.Tk):
         self.dual_volume.trace_add('write',lambda *args:self.invalidate())
         for var in (self.trace_source,self.trace_depth,self.trace_pool_limit,self.trace_sections):
             var.trace_add('write',lambda *args:self.invalidate())
-        for var in (self.workflow_choice,self.use_saved_cartridge,self.compare_grain_scores):
+        for var in (self.sample_score,self.workflow_choice,self.use_saved_cartridge,self.compare_grain_scores):
             var.trace_add('write',lambda *args:self.invalidate())
         for var in (self.start,self.end): var.trace_add('write',lambda *args:self.excerpt_changed())
         for var in self.svars.values(): var.trace_add('write',lambda *args:self.sample_edited())
@@ -751,6 +752,7 @@ class App(tk.Tk):
         self.show_report({'warnings':self.timeline.warnings,'unsupported_effects':self.timeline.unsupported})
         self.status.set('Ready to encode.'); self.studio.update()
         data=getattr(self,'pending_project',None)
+        self.sample_score.set(data.get('sample_score',False) if data else True)
         if data:
             self.visual_recipe=Recipe.read(data.get('visualization', data['settings'].get('visualization')))
             self.use_studio_visualization=data.get('use_studio_visualization',True)
@@ -1223,6 +1225,23 @@ class App(tk.Tk):
         self.work('Building Original Harmony 2× player', build, done, with_progress=True,
                   discard=lambda value:value[0].close())
 
+    def sample_score_reason(self):
+        """Explain why a project needs the standard tracker."""
+        from .encore_arm.classic import ANALYZERS
+        if self.start.get() or self.end.get():
+            return 'an excerpt is selected'
+        if not self.normalize_mod.get() or self.gain.get()!=1:
+            return 'manual output levels are selected'
+        if self.reference_wav.get() or self.reference_cues or self.compare_grain_scores.get():
+            return 'custom reference or grain scoring is selected'
+        if any(option != SampleSettings(bits=8) for option in self.options):
+            return 'instrument settings were edited'
+        recipe=self.active_visual_recipe()
+        if recipe.mode!='classic' or (not recipe.design.scene and
+                any(effect in ANALYZERS for effect,_,_ in recipe.design.bands())):
+            return 'the display uses precomputed tracker cues'
+        return ''
+
     def build_encore_player(self, *, publish=True, choose_destination=False):
         if not self.mod or self.busy or self.cartridge_target.get()!='encore-arm':
             return
@@ -1239,6 +1258,24 @@ class App(tk.Tk):
         if choose_destination:
             target=self.choose_export_destination(target)
             if target is None: return
+        if rate=='2x' and self.sample_score.get() and not self.sample_score_reason():
+            from .encore_arm.sample_score import compile_score
+            recipe=self.active_visual_recipe()
+            options=[replace(option) for option in self.options]
+            def compile_current(progress):
+                return compile_score(source,target,recipe=recipe,progress=progress,
+                                     stage_root=self.temp.name,content_named_bank=True,depth=controls.trace_depth)
+            def accept(value):
+                staged,info=value
+                if (not self.player_request_matches(source,'encore-arm',rate,controls,options)
+                        or not self.sample_score.get() or self.sample_score_reason()):
+                    staged.close()
+                    self.status.set('Settings changed. Convert again to update the cartridge.')
+                    return
+                self.player_built(staged,info,publish,destination=target if choose_destination else None)
+            self.work('Compiling Encore Sample Score',compile_current,accept,with_progress=True,
+                      discard=lambda value:value[0].close())
+            return
         master = None
         seed=getattr(self,'starting_cartridge',None)
         from .tracker import same_encore_master_settings
@@ -1276,6 +1313,10 @@ class App(tk.Tk):
                   f"{score['changed_triggers']:,} of {score['triggers']:,} grain starts changed.")
         elif info.get('score_fit_comparisons'):
             note=f"{staged.target.name} kept the exact score after comparing lossy grain starts."
+        search=info.get('optimization', {})
+        if search.get('trials'):
+            selected='Optimized bank' if search['selected'] else 'Original fit retained'
+            note=f"{selected} after {len(search['trials'])} mixes. See Build report for scores."
         self.status.set(note)
         self.studio.update()
         if self.size_after is not None:
@@ -1696,7 +1737,7 @@ class App(tk.Tk):
                              visualization=self.visual_recipe.data(),
                              use_studio_visualization=self.use_studio_visualization,
                              use_saved_cartridge=self.use_saved_cartridge.get(),optimize_all_samples=self.encode_workflow().fit_samples,
-                             compare_grain_scores=self.compare_grain_scores.get(),
+                             compare_grain_scores=self.compare_grain_scores.get(),sample_score=self.sample_score.get(),
                              encore_arm_rate=self.encore_arm_rate.get(),harmony_output_rate=self.harmony_rate,
                              output_target=self.cartridge_target.get())
                 if self.candidate_cartridges:project['candidate_cartridges']=list(self.candidate_cartridges)
@@ -1716,7 +1757,7 @@ class App(tk.Tk):
         try:
             path=Path(path)
             data=json.loads(path.read_text(encoding='utf-8-sig'))
-            for flag in ('use_saved_cartridge','optimize_all_samples','use_studio_visualization','compare_grain_scores'):
+            for flag in ('use_saved_cartridge','optimize_all_samples','use_studio_visualization','compare_grain_scores','sample_score'):
                 if flag in data and type(data[flag]) is not bool:
                     raise ValueError(f'The project setting {flag} needs a true or false value.')
             if data.get('encore_arm_rate','1x') not in RATES:

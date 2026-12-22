@@ -2,6 +2,10 @@
 /*
 !/.gitignore
 !/README.md
+!/docs/
+/docs/*
+!/docs/PROJECT_STATUS.md
+!/docs/low-fidelity-distance-scoring/
 !/requirements.txt
 !/Run-Converter.cmd
 !/Run-Converter-Standalone-Timing.cmd

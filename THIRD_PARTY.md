@@ -1,4 +1,4 @@
-# MOD Magic 1.0 distribution notices
+# MOD Magic 1.1 distribution notices
 
 Original MOD Magic software is licensed under the GNU General Public License, version 3 or any later version (SPDX identifier GPL-3.0-or-later). The full terms and warranty disclaimer are in [LICENSE](LICENSE). Existing third-party notices and grants continue to apply to their respective components.
 

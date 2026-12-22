@@ -53,7 +53,7 @@ class SingleScopePresetTests(unittest.TestCase):
         app=App();app.withdraw()
         try:
             self.assertEqual(app.settings(),replace(scope96(),
-                                                   auto_fit=False,output_dither=True,trace_depth=1,
+                                                   auto_fit=False,output_dither=True,trace_depth=1,normalize_mod=True,
                                                     reference_mode='openmpt48'))
             app.select_rate(1)
             app.options=[SampleSettings(codec='native',bits=8,quality_db=18,gain=.8),SampleSettings(bits=4,divide=3,locked=True)]

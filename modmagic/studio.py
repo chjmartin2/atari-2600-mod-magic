@@ -343,6 +343,8 @@ class Studio:
         ttk.Button(build, text='Visualization Studio…', command=a.open_visualization_studio).pack(
             fill='x', padx=16, pady=(3, 4))
         caption(build, 'Optimization')
+        self.score_check=ttk.Checkbutton(build,text='Use Sample Score when available',
+                                        variable=a.sample_score,style='Panel.TCheckbutton')
         self.workflow_box=form_choice(build,a.workflow_choice,WORKFLOWS)
         self.normalize_check=ttk.Checkbutton(build,text="Normalize MOD",variable=a.normalize_mod,style="Panel.TCheckbutton")
         self.normalize_check.pack(anchor="w",padx=17,pady=(3,0))
@@ -673,10 +675,22 @@ class Studio:
         self.target_label.set(next(name for name, code in TARGETS.items() if code == target))
         fixed_scope = encore or a.selected_rate() == '2x'
         self.target_box.configure(state='disabled' if a.busy else 'readonly')
-        self.workflow_box.configure(state='disabled' if a.busy else 'readonly')
+        eligible=encore and a.selected_rate()=='2x'
+        if eligible and not self.score_check.winfo_manager():
+            self.score_check.pack(before=self.workflow_box,anchor='w',padx=16)
+        elif not eligible:
+            self.score_check.pack_forget()
+        self.score_check.state(['disabled'] if a.busy else ['!disabled'])
+        prefer_score=eligible and a.sample_score.get()
+        try:
+            reason=a.sample_score_reason() if prefer_score else ''
+        except (tk.TclError,ValueError):
+            reason='check the current settings'
+        score_active=prefer_score and not reason
+        self.workflow_box.configure(state='disabled' if a.busy or score_active else 'readonly')
         self.effort_box.configure(state='disabled' if a.busy else 'readonly')
         self.normalize_check.state(['disabled'] if a.busy else ['!disabled'])
-        self.seed_check.state(['disabled'] if a.busy else ['!disabled'])
+        self.seed_check.state(['disabled'] if a.busy or score_active else ['!disabled'])
         self.import_training.state(['!disabled'] if a.use_saved_cartridge.get() and a.mod and not a.busy else ['disabled'])
         self.export.configure(text='Export .CU' if encore else 'Export .BIN')
         if getattr(self, '_target_state', None) != (target, fixed_scope):
@@ -751,6 +765,13 @@ class Studio:
             text += f' Up to {seconds//60} min of optional search after the first fit.'
         if a.encode_workflow().fit_samples:
             text='Search codecs and rates for each used instrument, then compare and refine the fitted bank during conversion.'
+        if score_active:
+            text=('Original Sample Score fit using half-rate reductions.',
+                  'Compare decoded instrument rates and check the best bank against the original fit.',
+                  'Try finer instrument rates and score several complete mixes against OpenMPT.',
+                  'Search the widest rate grid and refine the bank with full-song comparisons.')[depth]
+        elif prefer_score:
+            text=f'Standard tracker active because {reason}.'
         self.effort_note.configure(text=text)
         self.request_monitor()
 

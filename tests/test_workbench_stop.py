@@ -155,7 +155,9 @@ class TestWorkbenchStop(unittest.TestCase):
             out.mkdir()
             for ext in ('bin','json','wav'):
                 (out/f'Rhythm_is_a_dancer-Harmony-Dual.{ext}').write_bytes(b'prior export')
-            button(app,'Export .BIN').invoke()
+            with patch.object(app, 'choose_export_destination',
+                              return_value=out/'Rhythm_is_a_dancer-Harmony-Dual.bin'):
+                button(app,'Export .BIN').invoke()
             self.pump(lambda:app.work_activity.message!='Converting to BIN' and
                       any(p.is_alive() for p in multiprocessing.active_children()))
             children=list(multiprocessing.active_children())

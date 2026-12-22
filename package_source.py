@@ -1,4 +1,4 @@
-"""Package the public 1.0 converter source and its matching native components."""
+"""Package the public converter source and its matching native components."""
 import argparse
 from pathlib import Path
 import subprocess
@@ -13,6 +13,10 @@ ROOT_FILES = {
 }
 EXAMPLES = {"examples/Mod-Magic-Demo.mod", "examples/Carol of the Bells.mod"}
 RELEASE_FILES = {
+    "modmagic/encore_arm/score_optimize.py", "tests/test_score_optimize.py",
+    "modmagic/encore_arm/sample_score.py", "modmagic/encore_arm/score_trace.py",
+    "modmagic/encore_arm/score_bank.py", "modmagic/encore_arm/firmware/score_mix.c",
+    "modmagic/normalization.py", "modmagic/openmpt_output.py", "modmagic/storage.py",
     "modmagic/encore_arm/preflight.py", "tests/test_encore_standalone_timing.py",
     "native/zimtohrli/highway-release-source.zip", "native/zimtohrli/zimtohrli-release-source.zip",
     "modmagic/assets/cartridge.png", "modmagic/assets/mod-magic.ico",
@@ -33,6 +37,8 @@ def members():
     for name in names:
         if name.startswith(("modmagic/", "tests/", "validation/", "native/")) and name not in LEGACY:
             paths.add(name)
+    paths.update(p.relative_to(ROOT).as_posix() for p in (ROOT / 'native/openmpt123').iterdir() if p.is_file())
+    paths.update({'tests/test_encore_replay.py', 'tests/test_normalize_mod.py'})
     return sorted(paths)
 
 
@@ -43,7 +49,7 @@ def main():
     paths = members()
     with ZipFile(args.output, "x", ZIP_DEFLATED, compresslevel=6) as output:
         for name in paths:
-            output.write(ROOT / name, "MOD-Magic-1.0/" + name)
+            output.write(ROOT / name, "MOD-Magic-1.1/" + name)
     print(f"Packaged {len(paths)} files in {args.output}")
 
 

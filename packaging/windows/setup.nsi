@@ -33,7 +33,7 @@ Section
   normal:
   CreateShortCut "$SMPROGRAMS\MOD Magic.lnk" "$INSTDIR\MOD Magic.exe"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\RetroComputeristModMagic" "DisplayName" "MOD Magic"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\RetroComputeristModMagic" "DisplayVersion" "1.0"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\RetroComputeristModMagic" "DisplayVersion" "1.1"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\RetroComputeristModMagic" "DisplayIcon" "$INSTDIR\MOD Magic.exe"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\RetroComputeristModMagic" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   done:
