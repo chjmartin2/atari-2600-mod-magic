@@ -6,6 +6,8 @@ MOD Magic converts four-channel Amiga MOD arrangements into playable NTSC Atari 
 
 ## Hear the 1.1 update
 
+[Watch the six-song v1.0 and v1.1 comparison on YouTube](https://youtu.be/2z3i_DpY5LM) (1:56). The video pairs the same passages at matched volume in Stella, using Harmony Encore at 31.4 kHz.
+
 For a listening comparison, choose Harmony Encore ARM at 31.4 kHz. Convert the same full song with **Use Sample Score when available** on and off, then compare the same passage in Stella at matched volume. With Sample Score off, Studio uses the standard tracker. Quick and Exhaustive paths are two search settings within Sample Score when it is on.
 
 Sample Score measures the position, pitch and volume of each voice in OpenMPT. This helps the ARM player reproduce short attacks and vocal changes. When the bank is tight, the compiler can keep more detail by adjusting instrument rates in smaller steps. The benefit varies with the arrangement.
