@@ -2,6 +2,14 @@
 
 MOD Magic converts four-channel Amiga MOD arrangements into playable NTSC Atari 2600 cartridges. Choose a playback rate, design the display in Visualization Studio, fit the song, and audition the exported cartridge in Stella.
 
+[Download 1.1 for Windows x64](https://github.com/chjmartin2/atari-2600-mod-magic/releases/download/v1.1/MOD.Magic.Setup.exe) · [Release notes and source](https://github.com/chjmartin2/atari-2600-mod-magic/releases/tag/v1.1) · [Project website and demos](https://retrocomputerist.com/projects/atari-mod-magic/)
+
+## Hear the 1.1 update
+
+For a listening comparison, choose Harmony Encore ARM at 31.4 kHz. Convert the same full song with **Use Sample Score when available** on and off, then compare the same passage in Stella at matched volume. With Sample Score off, Studio uses the standard tracker. Quick and Exhaustive paths are two search settings within Sample Score when it is on.
+
+Sample Score measures the position, pitch and volume of each voice in OpenMPT. This helps the ARM player reproduce short attacks and vocal changes. When the bank is tight, the compiler can keep more detail by adjusting instrument rates in smaller steps. The benefit varies with the arrangement.
+
 | Target | Cartridge files | Playback choices |
 | --- | --- | --- |
 | Original Harmony | One 32 KiB BIN containing the player, score, and instruments | 7.85, 15.7, or 31.4 kHz |
